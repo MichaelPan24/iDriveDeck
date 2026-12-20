@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iDriveDeck · 仪表配置预览</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1016;color:#edf3fa;font:16px system-ui}
+main{max-width:620px;margin:auto;padding:32px 16px}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header,small,p{color:#a6b4c5;font-size:13px}
+h1{font-size:26px;margin:30px 0 6px}
+section{margin:24px 0;background:linear-gradient(145deg,#212c39,#131921);padding:20px 10px;border-radius:18px}
+article{text-align:center;flex:1;min-width:0}
+b{display:block;font:600 clamp(22px,7vw,36px) monospace;color:var(--accent);margin:16px 0 6px}
+select,button{font:inherit;color:inherit;background:#1b2430;border:1px solid #364353;padding:12px;border-radius:10px}
+label{display:grid;grid-template-columns:5em 1fr;align-items:center;margin:12px 0}
+button{cursor:pointer}#export{background:var(--accent);color:#09111c;font-weight:bold;flex:1}
+footer{margin-top:28px}output{display:block;margin:12px 0;color:#bbcadc;font-size:14px}
+</style>
+<main>
+<header><strong>iDriveDeck / LAB</strong><span>离线 · 未连接车机</span></header>
+<h1>性能仪表</h1>
+<small>F82 M4 · 中控预览 · 模拟数据</small>
+<section class="row" id="preview"></section>
+<label>配色<select id="theme"><option value="ice">冰蓝</option><option value="amber">琥珀</option><option value="mint">薄荷绿</option></select></label>
+<div id="slots"></div>
+<p>选择已显示的指标时，两个位置会互换。</p>
+<footer class="row"><button id="reset">恢复默认</button><button id="export">导出配置 JSON</button></footer>
+<output aria-live="polite" id="status"></output>
+<p>配置仅用于原型验证，当前安装器无法导入。此页面不会连接或写入车辆。</p>
+</main>
+<script>
+const metrics = {
+  oil: ['机油温度','98','°C'],
+  coolant: ['冷却液','89','°C'],
+  boost: ['增压压力','0.82','bar'],
+  dct: ['变速箱','76','°C'],
+  rpm: ['转速','3250','rpm']
+};
+const colors = {ice:'#75d8ff', amber:'#ffc16a', mint:'#69efc4'};
+const defaults = () => ({version:1, theme:'ice', slots:['oil','coolant','boost']});
+function valid(p) {
+  return p?.version === 1 && Object.keys(p).length === 3 &&
+    Object.keys(colors).includes(p.theme) && Array.isArray(p.slots) &&
+    p.slots.length === 3 && new Set(p.slots).size === 3 &&
+    p.slots.every(id => Object.keys(metrics).includes(id));
+}
+function choose(profile, index, id) {
+  const other = profile.slots.indexOf(id);
+  if (other >= 0) profile.slots[other] = profile.slots[index];
+  profile.slots[index] = id;
+}
+
+const el = id => document.getElementById(id);
+const key = 'idriveDeck.dashboard.v1';
+let profile = defaults();
+try {
+  const saved = JSON.parse(localStorage.getItem(key));
+  if (valid(saved)) profile = saved;
+} catch { /* Storage may be disabled in private browsing. */ }
+
+const controls = ['左侧','中间','右侧'].map((name,index) => {
+  const label = document.createElement('label');
+  label.textContent = name;
+  const select = document.createElement('select');
+  for (const [id,[title]] of Object.entries(metrics)) select.add(new Option(title,id));
+  select.onchange = () => {
+    choose(profile,index,select.value);
+    render();
+  };
+  label.append(select);
+  el('slots').append(label);
+  return select;
+});
+function render() {
+  document.documentElement.style.setProperty('--accent',colors[profile.theme]);
+  el('theme').value = profile.theme;
+  el('preview').innerHTML = profile.slots.map((id,i) => {
+    controls[i].value = id;
+    const [name,value,unit] = metrics[id];
+    return `<article><small>${name}</small><b>${value}</b>${unit}</article>`;
+  }).join('');
+  try {
+    localStorage.setItem(key,JSON.stringify(profile));
+    el('status').textContent = '已保存到当前浏览器';
+  } catch {
+    el('status').textContent = '本地存储不可用，请在关闭前导出配置';
+  }
+}
+el('theme').onchange = event => {
+  profile.theme = event.target.value;
+  render();
+};
+el('reset').onclick = () => { profile = defaults(); render(); };
+el('export').onclick = () => {
+  const file = new Blob([JSON.stringify(profile,null,2)],{type:'application/json'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'dashboard-v1.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href),60000);
+};
+render();
+</script>
+</html>
