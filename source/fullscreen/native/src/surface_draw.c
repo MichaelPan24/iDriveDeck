@@ -226,7 +226,10 @@ static int word_width(const char *label, int size)
 {
     int basis = size >= 21 ? 64 : 24;
     int width = 0;
-    label = caption_for(label);
+#ifdef ID6_ZH_CN
+    char translated[160];
+    label = display_caption(label, translated);
+#endif
     while (*label) width += next_glyph(size, &label, NULL)->advance;
     return width*size/basis;
 }
@@ -247,7 +250,10 @@ static void text(struct themed_canvas c, int x, int y, const char *label, unsign
     const int basis = size >= 21 ? 64 : 24;
     const int rows = size >= 21 ? 72 : 29;
     const unsigned char *ink;
-    label = caption_for(label);
+#ifdef ID6_ZH_CN
+    char translated[160];
+    label = display_caption(label, translated);
+#endif
     if (c.theme==theme_frutiger && color==muted) color=0xe7faff;
     if (c.theme==theme_hud && (color==bright || color==muted))
         color=color==bright ? c.accent_rgb : blend_rgb(c.accent_rgb,0x889398,100);
