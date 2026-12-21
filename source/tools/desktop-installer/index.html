@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ID6Apps Installer</title>
+<title>iDriveDeck 安装助手</title>
 <style>
 :root{color-scheme:dark;font:15px/1.48 system-ui,-apple-system,sans-serif;color:#f0f1ee;background:#101112;--dim:#a9adb0;--line:#36383b;--accent:#f0ab74}
 *{box-sizing:border-box}body{margin:0}main{max-width:1080px;margin:auto;padding:0 clamp(18px,4.5vw,58px) 34px}
@@ -23,44 +23,44 @@ dialog{width:min(31rem,calc(100% - 32px));border-radius:12px;border:1px solid #5
 </style>
 <main>
 <header><div class="wordmark"><span class="mark" aria-hidden="true"></span>iDriveDeck</div>
-<h1>App installer</h1><p>Install vehicle menus and CarPlayDeck for your head unit.</p></header>
+<h1>应用安装助手</h1><p>为车机安装应用菜单和 CarPlayDeck。</p></header>
 <form id="installer">
-<div class="setup"><label>Head unit<select id="platform"><option value="nbt">NBT Evo (iDrive 6)</option><option value="entry">EntryNav2</option></select></label>
-<label>Operation<select id="operation"><option value="fullscreen">Install full-screen apps</option><option value="install">Install EntryNav2 native menus</option><option value="uninstall">Uninstall menus</option><option value="remove-fullscreen">Uninstall full-screen apps</option><option value="projection">CarPlayDeck</option></select></label></div>
+<div class="setup"><label>车机类型<select id="platform"><option value="nbt">NBT Evo (iDrive 6)</option><option value="entry">EntryNav2</option></select></label>
+<label>操作<select id="operation"><option value="fullscreen">安装全屏应用</option><option value="install">安装 EntryNav2 原生菜单</option><option value="uninstall">卸载菜单</option><option value="remove-fullscreen">卸载全屏应用</option><option value="projection">CarPlayDeck</option></select></label></div>
 <p class="selection-note" id="selection-note"></p>
-<div class="row selection-actions" id="selection-actions"><button type="button" id="select-all">Select all</button><button type="button" id="clear-all">Clear all</button><span id="selection-count" aria-live="polite"></span></div>
-<fieldset id="install-menus"><legend class="mode-title">Menus to install</legend><div id="install-catalog"></div></fieldset>
-<fieldset id="remove-menus" hidden disabled><legend class="mode-title">Menus to uninstall</legend><div id="remove-catalog"></div></fieldset>
-<fieldset id="entry-menus" hidden disabled><legend class="mode-title">EntryNav2 menus</legend>
-<label class="resolution">Display resolution<select id="entry-resolution"><option value="">Automatic</option><option value="1280x480">1280 × 480</option><option value="800x480">800 × 480</option></select></label><div id="entry-catalog"></div></fieldset>
-<fieldset id="fullscreen-menus" hidden disabled><legend class="mode-title">Full-screen apps</legend><div id="full-catalog"></div></fieldset>
-<fieldset id="full-remove-menus" hidden disabled><legend class="mode-title">Full-screen apps to uninstall</legend><div id="full-remove-catalog"></div></fieldset>
+<div class="row selection-actions" id="selection-actions"><button type="button" id="select-all">全选</button><button type="button" id="clear-all">取消全选</button><span id="selection-count" aria-live="polite"></span></div>
+<fieldset id="install-menus"><legend class="mode-title">选择要安装的菜单</legend><div id="install-catalog"></div></fieldset>
+<fieldset id="remove-menus" hidden disabled><legend class="mode-title">选择要卸载的菜单</legend><div id="remove-catalog"></div></fieldset>
+<fieldset id="entry-menus" hidden disabled><legend class="mode-title">EntryNav2 菜单</legend>
+<label class="resolution">屏幕分辨率<select id="entry-resolution"><option value="">自动识别</option><option value="1280x480">1280 × 480</option><option value="800x480">800 × 480</option></select></label><div id="entry-catalog"></div></fieldset>
+<fieldset id="fullscreen-menus" hidden disabled><legend class="mode-title">全屏应用</legend><div id="full-catalog"></div></fieldset>
+<fieldset id="full-remove-menus" hidden disabled><legend class="mode-title">选择要卸载的全屏应用</legend><div id="full-remove-catalog"></div></fieldset>
 <fieldset id="projection" hidden disabled><legend class="mode-title">CarPlayDeck</legend>
 <div class="group" id="evo-projection"><h2>NBT Evo · iDrive 6</h2>
-<label class="choice"><input type="radio" name="phone" value="carplay-hud" checked><span><strong>CarPlayDeck</strong><small>Show CarPlay directions on a compatible cluster and head-up display. CarPlayDeck opens under Media/Radio. Requires working CarPlay.</small></span></label></div>
-<p id="no-projection" hidden>CarPlayDeck is unavailable here for EntryNav or EntryNav2.</p>
+<label class="choice"><input type="radio" name="phone" value="carplay-hud" checked><span><strong>CarPlayDeck</strong><small>在兼容的仪表盘和抬头显示器上显示 CarPlay 导航指引。请从“媒体/收音机”打开 CarPlayDeck。需要已正常启用的 CarPlay。</small></span></label></div>
+<p id="no-projection" hidden>此处不支持在 EntryNav 或 EntryNav2 上安装 CarPlayDeck。</p>
 </fieldset>
 <details id="connection">
-<summary>Connection settings</summary>
-<p class="hint">Wake iDrive and connect your adapter. On NBT Evo, enable temporary SSH with <a href="https://ssh.bavarian-aa.uk/" target="_blank" rel="noopener noreferrer">Bavarian SSH Client</a>. EntryNav2 uses its existing SSH access.</p>
+<summary>连接设置</summary>
+<p class="hint">唤醒 iDrive 并连接适配器。NBT Evo 请使用 <a href="https://ssh.bavarian-aa.uk/" target="_blank" rel="noopener noreferrer">Bavarian SSH Client</a> 开启临时 SSH。EntryNav2 使用已有的 SSH 连接权限。</p>
 <div class="fields">
-<label>Adapter<select id="adapter"><option value="enet">Wired ENET</option><option value="wifi">MHD Wi-Fi</option></select></label>
-<label id="entry-password-label" hidden>EntryNav2 SSH password<input id="entry-password" type="password" autocomplete="off"></label>
-<label>Head unit IP<input id="head" placeholder="Discover automatically" inputmode="decimal" autocomplete="off"></label>
-<label>Diagnostic gateway IP<input id="gateway" placeholder="169.254.21.3" inputmode="decimal" autocomplete="off"></label>
-<label>Firmware<input id="version" placeholder="Automatic or enter the full NBTevo code" autocomplete="off"></label>
-<label id="nbt-resolution-label">Display resolution<select id="resolution"><option value="">Automatic</option><option value="800x480">800 × 480</option><option value="960x480">960 × 480</option><option value="1280x480">1280 × 480</option><option value="1440x540">1440 × 540</option><option value="1920x720">1920 × 720</option></select></label>
+<label>适配器<select id="adapter"><option value="enet">有线 ENET</option><option value="wifi">MHD Wi-Fi</option></select></label>
+<label id="entry-password-label" hidden>EntryNav2 SSH 密码<input id="entry-password" type="password" autocomplete="off"></label>
+<label>车机 IP 地址<input id="head" placeholder="自动查找" inputmode="decimal" autocomplete="off"></label>
+<label>诊断网关 IP 地址<input id="gateway" placeholder="169.254.21.3" inputmode="decimal" autocomplete="off"></label>
+<label>固件版本<input id="version" placeholder="自动识别或输入完整的 NBTevo 版本号" autocomplete="off"></label>
+<label id="nbt-resolution-label">屏幕分辨率<select id="resolution"><option value="">自动识别</option><option value="800x480">800 × 480</option><option value="960x480">960 × 480</option><option value="1280x480">1280 × 480</option><option value="1440x540">1440 × 540</option><option value="1920x720">1920 × 720</option></select></label>
 </div>
 </details>
 </form>
 <div class="toolbar">
-<div class="row actions" id="actions"><button id="install" class="primary" type="submit" form="installer">Install selected menus</button><button id="check" type="submit" form="installer">Check compatibility</button><button id="quit" type="button">Quit</button></div>
+<div class="row actions" id="actions"><button id="install" class="primary" type="submit" form="installer">安装所选菜单</button><button id="check" type="submit" form="installer">检查兼容性</button><button id="quit" type="button">退出</button></div>
 <p id="status" role="status" aria-live="polite"></p>
 </div>
 <dialog id="trust">
-<h2>Trust this head unit?</h2>
-<p id="peer"></p><code id="fingerprint"></code>
-<form method="dialog" class="row"><button value="cancel">Cancel</button><button class="primary" value="trust">Trust and continue</button></form>
+<h2>是否信任这台车机？</h2>
+<p>请核对车机地址和 SSH 主机密钥指纹。无法确认时请取消。</p><p id="peer"></p><code id="fingerprint"></code>
+<form method="dialog" class="row"><button value="cancel">取消</button><button class="primary" value="trust">信任并继续</button></form>
 </dialog>
 </main>
 <script>
@@ -69,29 +69,29 @@ const form = byID('installer'), status = byID('status'), dialog = byID('trust');
 const check = byID('check'), install = byID('install'), quit = byID('quit');
 const operation = byID('operation'), platform = byID('platform');
 const catalog = [
-  ['Driver instruments', [
-    ['BoostDeck','BoostDeck','Configure nine live gauges for boost, temperatures and engine data.'],
-    ['ShiftDeck','ShiftDeck','See engine RPM, gear and the shift target you set.'],
-    ['HUDDeck','HUD-Deck','Factory HUD tachometer (Tach1), shift lights and red light / speed camera alerts. NBT Evo with compatible HUD.'],
-    ['LaunchDeck','LaunchDeck','Time acceleration runs and review recorded results.'],
-    ['WarmDeck','WarmDeck','Track oil, coolant and transmission warm-up.'],
-    ['SportDeck','SportDeck','View power, torque and a two-axis G-meter.'],
-    ['HybridDeck','HybridDeck','Monitor high-voltage battery and electric-drive readings.']]],
-  ['Vehicle tools', [
-    ['EngineCodes','Engine Fault Codes','Read engine fault codes and their descriptions.'],
-    ['DPFDeck','DPFDeck','Check diesel particulate filter loading and regeneration status.'],
-    ['XDriveControl','xDrive Control','Select supported drivetrain modes on compatible DSC units.'],
-    ['BEAMer','BEAMer','Select exterior lighting patterns.'],
-    ['ExhaustFlap','Standalone Exhaust Flap','Remove the legacy exhaust flap control.'],
-    ['ID6LibraryLab','ID6 App Updates','Apply signed iDriveDeck updates from a USB drive.']]],
-  ['Tuning suites', [
-    ['MhdMaps','MHD+ Suite','Switch MHD maps and access exhaust flap and max cooling controls.'],
-    ['Bootmod3Suite','bootmod3 Suite','Switch BM3 maps and adjust supported tuning options.'],
-    ['MgFlasher','MG Flasher','Access map switching and MG Flasher controls.']]],
-  ['CarPlayDeck', [['CarPlayDeck','CarPlayDeck','Show CarPlay navigation directions in the HUD and compatible cluster. Requires activated CarPlay. EntryNav2 requires the optical MOST HUD.']]],
-  ['Appearance', [
-    ['DeckAppearance','iDrive Appearance','Choose themes, wallpapers, factory and iDriveDeck accents, snow and rain.','Required to change other menus’ colors and themes.']]],
-  ['Driving games', [['RoadJet','Road Jet','Pilot the jet with the accelerator and supported steering input.']]]
+  ['驾驶仪表', [
+    ['BoostDeck','增压仪表 · BoostDeck','自定义九个仪表，查看实时增压压力、温度和发动机数据。'],
+    ['ShiftDeck','换挡提示 · ShiftDeck','查看发动机转速、挡位和设置的换挡目标转速。'],
+    ['HUDDeck','抬头显示 · HUD-Deck','在原厂抬头显示器上显示转速表（Tach1）、换挡灯和闯红灯及测速摄像头提醒。需要配备兼容 HUD 的 NBT Evo。'],
+    ['LaunchDeck','加速计时 · LaunchDeck','记录加速时间并回顾历史成绩。'],
+    ['WarmDeck','温度仪表 · WarmDeck','查看机油、冷却液和变速箱的升温情况。'],
+    ['SportDeck','运动仪表 · SportDeck','查看功率、扭矩及横向和纵向 G 值。'],
+    ['HybridDeck','混动仪表 · HybridDeck','查看高压电池和电驱系统数据。']]],
+  ['车辆工具', [
+    ['EngineCodes','发动机故障码 · Engine Fault Codes','读取发动机故障码及其说明。'],
+    ['DPFDeck','柴油颗粒捕集器 · DPFDeck','检查柴油颗粒捕集器负载及再生状态。'],
+    ['XDriveControl','xDrive 控制 · xDrive Control','在兼容的 DSC 控制单元上选择支持的驱动模式。'],
+    ['BEAMer','灯光控制 · BEAMer','选择车外灯光模式。'],
+    ['ExhaustFlap','独立排气阀门控制 · Standalone Exhaust Flap','移除旧版独立排气阀门控制功能。'],
+    ['ID6LibraryLab','应用更新 · ID6 App Updates','从 U 盘安装已签名的 iDriveDeck 更新包。']]],
+  ['调校套件', [
+    ['MhdMaps','MHD+ 套件 · MHD+ Suite','切换 MHD 程序，控制排气阀门和最大冷却模式。'],
+    ['Bootmod3Suite','bootmod3 套件 · bootmod3 Suite','切换 BM3 程序并调整支持的调校选项。'],
+    ['MgFlasher','MG Flasher','切换程序并使用 MG Flasher 控制功能。']]],
+  ['CarPlayDeck', [['CarPlayDeck','CarPlay 导航 · CarPlayDeck','在抬头显示器和兼容仪表盘上显示导航指引。需要已激活的 CarPlay。EntryNav2 还需要光纤 MOST 抬头显示器。']]],
+  ['外观设置', [
+    ['DeckAppearance','iDrive 外观 · iDrive Appearance','设置主题、壁纸、原厂及 iDriveDeck 强调色和雨雪效果。','修改其他菜单的颜色和主题需要安装此应用。']]],
+  ['驾驶游戏', [['RoadJet','喷气机游戏 · Road Jet','使用加速踏板及支持的转向输入操控喷气机。']]]
 ];
 const entryApps = new Set(['BoostDeck','ShiftDeck','LaunchDeck','WarmDeck','HybridDeck','EngineCodes','MhdMaps','Bootmod3Suite','MgFlasher','XDriveControl','BEAMer','RoadJet','CarPlayDeck']);
 const defaultFullApps = new Set(['BoostDeck','ShiftDeck','LaunchDeck','WarmDeck','EngineCodes','BEAMer','RoadJet','MhdMaps','ID6LibraryLab']);
@@ -126,7 +126,7 @@ function buildCatalog(mode, entryRemove = false) {
       row.append(copy);
       box.append(row);
     }
-    if (box.children.length > 1) columns[section === 'Driver instruments' || section === 'Vehicle tools' ? 0 : 1].append(box);
+    if (box.children.length > 1) columns[section === '驾驶仪表' || section === '车辆工具' ? 0 : 1].append(box);
   }
   const target = byID(mode+'-catalog');
   target.className = 'catalog';
@@ -138,7 +138,7 @@ function activeChoices() {
 }
 function updateCount() {
   const choices = activeChoices();
-  byID('selection-count').textContent = `${choices.filter(input => input.checked).length} of ${choices.length} selected`;
+  byID('selection-count').textContent = `已选 ${choices.filter(input => input.checked).length} / ${choices.length} 项`;
 }
 for (const [id, checked] of [['select-all',true],['clear-all',false]]) {
   byID(id).addEventListener('click', () => { for (const input of activeChoices()) input.checked = checked; updateCount(); });
@@ -153,8 +153,8 @@ function updateOperation() {
   const removing = operation.value === 'uninstall' || operation.value === 'remove-fullscreen';
   const full = operation.value === 'fullscreen' || operation.value === 'remove-fullscreen';
   if (entry && lastEntryMode !== removing) { buildCatalog('entry',removing); lastEntryMode = removing; }
-  byID('selection-note').textContent = projection ? '' : removing ? 'Select the menus to move to a backup on the head unit.' :
-    'Select each menu you want. Unchecked vehicle menus are backed up and removed during installation. CarPlayDeck is managed separately when selected.';
+  byID('selection-note').textContent = projection ? '' : removing ? '请选择要卸载的菜单。所选菜单将移至车机上的备份目录。' :
+    '请勾选所有需要保留或安装的菜单。安装时，未勾选的车辆菜单将被备份并移除。CarPlayDeck 单独管理。';
   byID('selection-actions').hidden = projection;
   byID('install-menus').hidden = byID('install-menus').disabled = projection || removing || entry || full;
   byID('remove-menus').hidden = byID('remove-menus').disabled = !removing || entry || full;
@@ -176,8 +176,8 @@ function updateOperation() {
   byID('connection').hidden = projection && !agent;
   install.hidden = projection && entry;
   check.hidden = check.disabled = removing || (projection && !agent);
-  check.textContent = 'Check compatibility';
-  install.textContent = projection ? 'Install CarPlayDeck' : removing ? 'Uninstall selected menus' : 'Install selected menus';
+  check.textContent = '检查兼容性';
+  install.textContent = projection ? '安装 CarPlayDeck' : removing ? '卸载所选菜单' : '安装所选菜单';
   updateCount();
 }
 operation.addEventListener('change', updateOperation);
@@ -188,13 +188,34 @@ platform.addEventListener('change', () => {
 });
 updateOperation();
 let pending;
+const notices = new Map([
+  ['Another operation is running.', '另一个操作正在进行，请稍后重试。'],
+  ['Choose your apps and try again.', '请重新选择应用后再试。'],
+  ['Choose at least one available menu.', '请至少选择一个可用菜单。'],
+  ['SSH fingerprint has not been confirmed', '尚未确认 SSH 主机密钥指纹。'],
+  ['SSH response exceeded expected size', 'SSH 响应超出预期大小。'],
+  ['no supported display layout was selected', '请选择支持的屏幕布局。'],
+  ['Could not verify the QNX 6.5 ARM HMI node.', '无法验证 QNX 6.5 ARM 人机界面节点。'],
+  ['The writable ID5 Plugins folder is unavailable.', '无法访问可写的 ID5 插件目录。'],
+  ['The install lock already exists.', '安装锁已存在，请先核查上次安装的状态。'],
+  ['unexpected install recovery response', '安装恢复响应异常。'],
+  ['unexpected response from the install-lock check', '安装锁检查响应异常。'],
+  ['Failed to fetch', '无法连接本地安装器，请检查安装器是否仍在运行。']
+]);
+function reportOutcome(result) {
+  const headings = new Map([['installed','安装完成'], ['checked','检查完成'], ['uninstalled','卸载完成']]);
+  const title = headings.get(result.State);
+  // Keep every unrecognized line, including backup paths and firmware identifiers.
+  const detail = (result.Message || '').split(/\r?\n/).map(line => notices.get(line) || line).join('\n');
+  report([title || '操作未完成', detail].filter(Boolean).join('\n'), !title);
+}
 function report(message, error = false) {
   status.textContent = message;
   status.dataset.error = error;
 }
 async function post(action, payload) {
   const response = await fetch(action, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
-  if (!response.ok) throw new Error('The local installer stopped responding.');
+  if (!response.ok) throw new Error('本地安装器无响应，请检查安装器是否仍在运行。');
   return response.json();
 }
 async function run(request) {
@@ -202,10 +223,10 @@ async function run(request) {
   install.disabled = true;
   quit.disabled = true;
   operation.disabled = platform.disabled = true;
-  const progress = request.Projection ? 'Checking the head unit and verifying CarPlayDeck…' :
-    request.Uninstall ? 'Moving selected menus to backup…' :
-    request.CheckOnly ? 'Checking compatibility…' : 'Checking iDrive and installing selected menus…';
-  report(request.Head ? progress : 'Finding iDrive on the adapter…');
+  const progress = request.Projection ? '正在检查车机并验证 CarPlayDeck…' :
+    request.Uninstall ? '正在将所选菜单移至备份目录…' :
+    request.CheckOnly ? '正在检查兼容性…' : '正在检查 iDrive 并安装所选菜单…';
+  report(request.Head ? progress : '正在通过适配器查找 iDrive…');
   try {
     const result = await post('install', request);
     if (result.State === 'trust') {
@@ -215,10 +236,10 @@ async function run(request) {
       report('');
       dialog.showModal();
     } else {
-      report(result.Message, !['installed', 'checked', 'uninstalled'].includes(result.State));
+      reportOutcome(result);
     }
   } catch (error) {
-    report(error.message, true);
+    report(notices.get(error.message) || error.message, true);
   } finally {
     operation.disabled = platform.disabled = false;
     updateOperation();
@@ -240,8 +261,8 @@ form.addEventListener('submit', event => {
       Gateway: byID('gateway').value, WiFi: byID('adapter').value === 'wifi'});
   }
   const apps = full ? fields.getAll('fullApp') : fields.getAll(entry ? 'entryApp' : removing ? 'remove' : 'apps');
-  if (!apps.length) return report('Choose at least one menu.', true);
-  if (entry && (!byID('head').value.trim() || !byID('entry-password').value)) return report('Enter the EntryNav2 head-unit IP and SSH password.', true);
+  if (!apps.length) return report('请至少选择一个菜单。', true);
+  if (entry && (!byID('head').value.trim() || !byID('entry-password').value)) return report('请输入 EntryNav2 车机 IP 地址和 SSH 密码。', true);
   run({Platform: platform.value, Apps: apps, Head: byID('head').value, Gateway: byID('gateway').value,
        Version: entry ? '' : byID('version').value, DisplayResolution: byID(entry ? 'entry-resolution' : 'resolution').value,
        EntryNav: entry, EntryPassword: entry ? byID('entry-password').value : '',
@@ -259,9 +280,9 @@ quit.addEventListener('click', async () => {
     await post('quit', {});
     form.hidden = true;
     byID('actions').hidden = true;
-    report('Installer closed. You can close this tab.');
+    report('安装器已退出，可以关闭此标签页。');
   } catch (error) {
-    report(error.message, true);
+    report(notices.get(error.message) || error.message, true);
   }
 });
 </script>
