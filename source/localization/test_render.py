@@ -18,6 +18,7 @@ program = """
 #include <stdio.h>
 #include <string.h>
 #include "library_font.h"
+#include "dme_descriptions.h"
 enum canvas_channel_order {canvas_rgba, canvas_bgra};
 enum {theme_frutiger=2, theme_hud=3};
 """ + section('enum { logical_width', 'static unsigned canvas_color')
@@ -30,6 +31,20 @@ static unsigned char buf[480*1280*4];
 int main(void) {
     struct themed_canvas c = {buf,1280,480,5120,canvas_rgba,0,0,0};
 #ifdef ID6_ZH_CN
+    char buffer[160];
+    assert(!strcmp(display_caption("Engine: 1 code",buffer),"发动机故障码：1 条"));
+    assert(!strcmp(display_caption("Clear accepted; 1 code remains",buffer),"清除请求已接受，仍有 1 条故障码"));
+    assert(!strcmp(display_caption("Engine: 23 codes (pending/confirmed only)",buffer),"发动机故障码：23 条（仅待确认和已确认）"));
+    assert(!strcmp(display_caption("Read rejected (NRC 7F)",buffer),"读取被拒绝（NRC 7F）"));
+    assert(!strcmp(display_caption("Engine: 2 codes extra",buffer),"Engine: 2 codes extra"));
+    assert(!strcmp(display_caption("Clear accepted; recheck refused (NRC 33)",buffer),"清除请求已接受，复查被拒绝（NRC 33）"));
+    assert(!strcmp(caption_for(dme_code_description(0xffffff)),"暂无故障描述"));
+    for (unsigned i=0; i<sizeof kDmeDescriptions/sizeof *kDmeDescriptions; ++i) {
+        const char *s=dme_code_description(kDmeDescriptions[i].code);
+        assert(strcmp(caption_for(s),s));
+        assert(word_width(s,12)<=558);
+        center(c,320,100,s,bright,15);
+    }
     assert(!strcmp(caption_for("Oil temp"),"油温"));
     assert(word_width("油温",17)==34);
     assert(word_width("油温",32)==64);
