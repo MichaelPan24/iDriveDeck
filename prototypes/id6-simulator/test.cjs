@@ -26,3 +26,19 @@ const click=i=>nodes.screen.onclick({target:{closest:()=>({dataset:{hit:i}})}});
 click(-3);click(-3);click(-3);assert.equal(run('pick'),30);
 click(31);assert.equal(run('slots[0]'),31);
 console.log('PASS: seven screens, selectors, controls, 32 signals');
+for(let color=0;color<4;color++){
+  run('go(6);pos='+color+';enter()');
+  for(let page=0;page<7;page++){
+    for(const load of [0,.35,.85,1]){
+      const frame=run('go('+page+');load='+load+';view()');
+      assert(!/undefined|NaN|Infinity/.test(frame));
+      assert(frame.includes(run('accent')));
+    }
+  }
+}
+run('go(1);enter()');
+for(let i=0;i<32;i++){
+  const svg=run('pick='+i+';view()');
+  assert(svg.includes(run('signals[pick]')));
+}
+console.log('PASS: 112 theme/load frames and 32 picker states');
