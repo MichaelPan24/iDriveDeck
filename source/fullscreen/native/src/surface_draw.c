@@ -214,12 +214,7 @@ static void theme_background(struct themed_canvas c)
     } else fill(c,0,0,logical_width,logical_height,background);
 }
 
-static const struct library_glyph *glyph_for(int size, unsigned char ch)
-{
-    if (ch == 176) ch = 127;
-    else if (ch < 32 || ch > 126) ch = '?';
-    return (size >= 21 ? glyph_64 : glyph_24) + ch - 32;
-}
+#include "zh_text.h"
 
 static int artwork_height(struct themed_canvas c)
 {
@@ -231,7 +226,8 @@ static int word_width(const char *label, int size)
 {
     int basis = size >= 21 ? 64 : 24;
     int width = 0;
-    for (; *label; ++label) width += glyph_for(size,*label)->advance;
+    label = caption_for(label);
+    while (*label) width += next_glyph(size, &label, NULL)->advance;
     return width*size/basis;
 }
 
@@ -250,7 +246,8 @@ static void text(struct themed_canvas c, int x, int y, const char *label, unsign
 {
     const int basis = size >= 21 ? 64 : 24;
     const int rows = size >= 21 ? 72 : 29;
-    const unsigned char *ink = size >= 21 ? ink_64 : ink_24;
+    const unsigned char *ink;
+    label = caption_for(label);
     if (c.theme==theme_frutiger && color==muted) color=0xe7faff;
     if (c.theme==theme_hud && (color==bright || color==muted))
         color=color==bright ? c.accent_rgb : blend_rgb(c.accent_rgb,0x889398,100);
@@ -266,8 +263,8 @@ static void text(struct themed_canvas c, int x, int y, const char *label, unsign
         top += (bottom-top-height)/2;
         bottom = top+height;
     }
-    for (; *label; ++label) {
-        const struct library_glyph *g = glyph_for(size,*label);
+    while (*label) {
+        const struct library_glyph *g = next_glyph(size, &label, &ink);
         int left = offset*c.width/(basis*logical_width);
         int span = g->width*size*c.width/(basis*logical_width);
         offset += g->advance*size;
@@ -710,7 +707,11 @@ static void draw_shift(struct themed_canvas c, const struct surface_state *s)
     center(c,320,61,digits,bright,53);
     center(c,320,120,"ENGINE RPM",muted,13);
     char target_text[24];
+#ifdef ID6_ZH_CN
+    snprintf(target_text,sizeof target_text,"目标 %u RPM",target);
+#else
     snprintf(target_text,sizeof target_text,"Target %u RPM",target);
+#endif
     button(c,479,4,138,24,target_text,s->selection==216);
     metric(c,24,77,134,"ROAD SPEED",value(s,0),24);
     metric(c,483,77,133,"GEAR",value(s,2),24);
@@ -813,7 +814,11 @@ static void draw_warm(struct themed_canvas c, const struct surface_state *s)
         int width=known && temp>0 ? reached ? 163 : (int)(163*temp/target) : 0;
         if (width>=6) rounded(c,x+14,122,width,6,reached ? active : gauge_color(c));
         char label[24];
+#ifdef ID6_ZH_CN
+        snprintf(label,sizeof label,"目标 %.0f %c",warm_display_temperature(target,s->warm_fahrenheit),
+#else
         snprintf(label,sizeof label,"Target %.0f %c",warm_display_temperature(target,s->warm_fahrenheit),
+#endif
                  s->warm_fahrenheit ? 'F' : 'C');
         text(c,x+14,133,label,muted,15);
     }
@@ -944,7 +949,7 @@ static void draw_surface(struct themed_canvas c, const struct surface_state *s)
             unsigned code, flag;
             if (sscanf(s->values[i],"%6x  status %2x",&code,&flag)==2) {
                 char label[32];
-                snprintf(label,sizeof label,"%06X  %s",code,flag&1u ? "Active" : flag&4u ? "Pending" : "Stored");
+                snprintf(label,sizeof label,"%06X  %s",code,caption_for(flag&1u ? "Active" : flag&4u ? "Pending" : "Stored"));
                 text(c,36,y,label,bright,16);
                 const char *description=dme_code_description(code);
                 text(c,36,y+16,description,muted,word_width(description,15)>558 ? 12 : 15);
