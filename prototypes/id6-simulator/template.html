@@ -21,14 +21,65 @@ nav button[aria-pressed=true]{background:linear-gradient(0deg,#262b33,#14171c);b
 #dial{background:radial-gradient(circle at 50% 52%,#15191d 40%,#434a52 62%,#171b20 64%,#858b93 70%);box-shadow:0 4px 9px #000a}
 button:focus-visible{outline:2px solid var(--a)}
 @media(orientation:landscape) and (max-height:510px){svg{width:auto;max-width:100%;margin:auto;height:66vh}footer{gap:4px}.pad button,.ctrl button,.ctrl select{padding:7px;font-size:12px;min-width:36px}}
+.switcher{display:flex;margin:0 0 16px;gap:6px}
+.switcher button{flex:1;max-width:190px}
+#workspace.edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(350px,390px);gap:25px;align-items:start}
+.edit #display{position:sticky;top:10px;z-index:2;min-width:0}
+#phone{padding:18px;background:#131921;border-radius:16px;min-width:0;border:1px solid #2a3440}
+#phone h2{font-size:15px;margin:20px 0 10px;font-weight:550}
+#phone button{font-size:14px;padding:9px 4px;min-height:44px;overflow-wrap:anywhere}
+#phone button[aria-pressed=true]{background:#232a34;box-shadow:inset 0 -2px var(--a)}
+.heading,.stepper,.grid3,#swatches{display:grid;align-items:center;gap:7px}
+.heading{grid-template-columns:1fr auto}.heading b{font-size:20px}
+#phone .heading button{padding:6px 12px}button:disabled{opacity:.4;cursor:default}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+#swatches{grid-template-columns:repeat(4,minmax(0,1fr))}
+#swatches span{display:block;height:10px;border-radius:4px;margin:0 4px 6px}
+.stepper{grid-template-columns:44px 1fr 44px}
+.stepper input,#metric{width:100%;min-width:0;margin:0;font-size:16px}
+#slotTitle,#saveState,#phone p{font-size:13px;color:#b1becf;line-height:1.55}
+#slotTitle{margin:12px 0 6px}
+#cells button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;padding:9px;font-size:13px}
+#cells small{color:#8799ab;font-size:11px}
+#rpmRead{color:var(--a);font-size:19px;margin-top:10px}
+@media(max-width:920px){
+ #workspace.edit{display:block}.edit #display{background:#0b0e13;padding:7px 0 12px;top:0}
+ .edit #display nav,.edit #display footer,.edit #display p{display:none}
+ #phone{padding:14px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .switcher{margin:0 0 9px}.switcher button{padding:5px}
+ #workspace.edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,43%);gap:12px}
+ .edit svg{height:auto;width:100%}#phone p{display:block}
+}
 </style>
 <header><strong><i></i>iDriveDeck</strong><small>F82 M4　/　S55　·　离线模拟</small></header>
+<div class="switcher"><button id="simMode" aria-pressed="true">车机模拟</button><button id="phoneMode" aria-pressed="false">手机配置</button></div>
+<main id="workspace"><div id="display">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 480" width="1280" height="480" id="screen" aria-label="模拟车机屏幕"></svg>
 <nav id="tabs"></nav>
 <footer><div class="pad"><button id="home">菜单</button><button id="prev" aria-label="上一项">◀</button><button id="dial">确认</button><button id="next" aria-label="下一项">▶</button><button id="back">返回</button></div>
 <div class="ctrl"><select id="mode" aria-label="模拟工况"><option>自动演示</option><option>冷车怠速</option><option>日常巡航</option><option>高负载</option><option>手动调节</option></select>
 <label>负载<input id="load" type="range" min="0" max="100" value="45"><output id="pct">45%</output></label><button id="pause">暂停</button></div></footer>
 <p id="hint"></p><p>主题、仪表布局和换挡目标会在浏览器允许时保存在本机。拖动旋钮或用方向键选择，按确认或 Enter 进入，Esc 返回。手机建议横屏。所有数值、计时与故障均为演示，未连接车辆。</p>
+</div>
+<section id="phone" hidden>
+<div class="heading"><b>个性化配置</b><button id="undo" disabled>撤销</button></div>
+<output role="status" id="saveState">仅作用于模拟器</output>
+<h2>仪表方案</h2>
+<div id="presets" class="grid3"></div>
+<h2>界面配色</h2>
+<div id="swatches"></div>
+<div class="heading"><h2>换挡提示转速</h2><output id="rpmRead"></output></div>
+<div class="stepper"><button id="rpmDown" aria-label="降低转速">−</button><input type="range" min="6000" max="8000" step="100" id="rpmInput" aria-label="换挡提示转速"><button id="rpmUp" aria-label="提高转速">＋</button></div>
+<h2>增压仪表布局</h2>
+<div id="cells" class="grid3"></div>
+<label for="metric" id="slotTitle">指标</label><select id="metric"></select>
+<p>点选位置后更换指标。若指标已在其他位置显示，两项会互换。</p>
+<div class="grid3"><button id="resetProfile">恢复默认</button><button id="importProfile">导入</button><button id="exportProfile">导出 JSON</button></div>
+<input type="file" accept=".json,application/json" id="profileFile" hidden>
+<p>仅包含配色、转速和九个指标。不会连接或写入真实车机。</p>
+</section></main>
 <script>
 const {titles,signals,codes}=/*RESOURCE*/null;
 const $=id=>document.getElementById(id),screenEl=$('screen');
@@ -153,7 +204,11 @@ function restoreProfile(p){
  return true;
 }
 function saveProfile(){
- try{localStorage.setItem(profileKey,JSON.stringify({slots,theme,target}))}catch{}
+ try{
+  localStorage.setItem(profileKey,JSON.stringify({slots,theme,target}));
+  $('saveState').textContent='已保存到本机 · 仅用于模拟';
+ }catch{$('saveState').textContent='仅本次预览有效，请导出 JSON 保存。'}
+ refreshPhone();
 }
 try{restoreProfile(JSON.parse(localStorage.getItem(profileKey)))}catch{}
 const limits=[2,20,50,100,150,250,8,130,100,150,16,8000,250,100,255,300,100,115,50,100,100,100,50,250,25,25,25,25,1.3,1100,100,100];
@@ -321,6 +376,7 @@ screenEl.onclick=e=>{
  if(page<0&&(i===-4||i===-5))return turn(i===-4?-1:1);
  if(page===3&&(i===100||i===101))return turn(i===100?-1:1);
  if(i===-2||i===-3){pick=Math.floor(pick/10)*10+(i===-2?-10:10);return draw()}
+ if(!$('phone').hidden&&page===1&&pick<0)return focusCell(i);
  if(pick>=0)pick=i;else pos=i;
  if(page===5)return draw();
  enter();
@@ -332,7 +388,7 @@ knob.onpointermove=e=>{if(drag===null)return;let x=e.clientX-e.clientY;if(Math.a
 knob.onpointerup=knob.onpointercancel=()=>drag=null;
 knob.onclick=e=>{if(!moved||!e.detail)enter();moved=false};
 document.addEventListener('keydown',e=>{
- if(['INPUT','SELECT'].includes(e.target.tagName))return;
+ if(e.target.closest?.('#phone,.switcher')||['INPUT','SELECT'].includes(e.target.tagName))return;
  const key=e.key;
  if(key==='Escape')back();
  else if(key==='Enter')enter();
@@ -358,6 +414,128 @@ function frame(now){
  if(mode===0||start!==null||needles.size)sync();
 }
 document.addEventListener('visibilitychange',()=>{lastFrame=null});
+// All edits use the simulator profile. No vehicle commands or network requests.
+const snapshot=()=>({theme,target,slots:slots.slice()});
+const presets=[
+ ['日常',{theme:1,target:6500,slots:[0,9,7,4,3,10,12,11,20]}],
+ ['运动',{theme:2,target:7400,slots:[0,11,12,3,6,9,4,5,21]}],
+ ['温度',{theme:3,target:6800,slots:[9,7,4,3,31,29,18,6,10]}]
+];
+const factory={theme:0,target:6500,slots:[0,9,6,7,3,4,5,10,11]};
+let cell=0,historyStack=[],sliderStart=null;
+function makeButton(parent,name,fn){
+ const b=document.createElement('button');
+ b.textContent=name;b.onclick=fn;$(parent).append(b);return b;
+}
+function same(a,b){return a.theme===b.theme&&a.target===b.target&&a.slots.every((v,i)=>v===b.slots[i])}
+function refreshPhone(){
+ const p=snapshot();
+ $('undo').disabled=!historyStack.length;
+ $('rpmRead').textContent=target+' rpm';
+ $('rpmInput').value=target;
+ $('rpmDown').disabled=target<=6000;$('rpmUp').disabled=target>=8000;
+ $('slotTitle').textContent='位置 '+pad(cell+1)+' · 选择指标';
+ $('metric').value=slots[cell];
+ [...$('cells').children].forEach((b,i)=>{
+  b.innerHTML='<small>'+pad(i+1)+'</small>'+signals[slots[i]];
+  b.setAttribute('aria-pressed',i===cell);
+ });
+ [...$('swatches').children].forEach((b,i)=>b.setAttribute('aria-pressed',theme===i));
+ [...$('presets').children].forEach((b,i)=>b.setAttribute('aria-pressed',same(p,presets[i][1])));
+}
+function remember(p){
+ historyStack.push(p);if(historyStack.length>25)historyStack.shift();
+}
+function applyEdit(p,preview=1,track=true){
+ const before=snapshot();
+ if(!restoreProfile(p))return false;
+ if(track&&!same(before,snapshot()))remember(before);
+ sliderStart=null;
+ saveProfile();go(preview);if(preview===1){pos=cell;draw()}
+ return true;
+}
+function focusCell(i){cell=i;go(1);pos=i;draw();refreshPhone()}
+function chooseMetric(id){
+ const p=snapshot(),old=p.slots.indexOf(id);
+ if(old>=0)p.slots[old]=p.slots[cell];
+ p.slots[cell]=id;
+ return applyEdit(p);
+}
+function setRPM(value){
+ const p=snapshot();
+ p.target=Math.max(6000,Math.min(8000,value));
+ applyEdit(p,3);
+}
+function phoneMode(on){
+ $('phone').hidden=!on;
+ $('workspace').className=on?'edit':'';
+ $('simMode').setAttribute('aria-pressed',!on);
+ $('phoneMode').setAttribute('aria-pressed',on);
+ if(on)focusCell(cell);else if(page>=0)menu();
+}
+$('phoneMode').onclick=()=>phoneMode(true);
+$('simMode').onclick=()=>phoneMode(false);
+presets.forEach(([name,p])=>makeButton('presets',name,()=>applyEdit(p)));
+themes.forEach((name,i)=>{
+ const b=makeButton('swatches',name,()=>applyEdit({...snapshot(),theme:i},0));
+ b.innerHTML='<span style="background:'+colors[i]+'"></span>'+name;
+});
+slots.forEach((_,i)=>makeButton('cells','',()=>focusCell(i)));
+signals.forEach((v,i)=>{
+ const option=document.createElement('option');
+ option.textContent=v;option.value=i;$('metric').append(option);
+});
+$('metric').onchange=e=>chooseMetric(Number(e.target.value));
+$('rpmUp').onclick=()=>setRPM(target+100);
+$('rpmDown').onclick=()=>setRPM(target-100);
+$('rpmInput').oninput=e=>{
+ if(!sliderStart)sliderStart=snapshot();
+ target=Number(e.target.value);
+ go(3);$('rpmRead').textContent=target+' rpm';
+};
+$('rpmInput').onchange=()=>{
+ if(sliderStart&&!same(sliderStart,snapshot()))remember(sliderStart);
+ sliderStart=null;saveProfile();
+};
+$('undo').onclick=()=>{
+ const p=historyStack.pop();
+ if(p)applyEdit(p,p.target!==target?3:1,false);
+};
+$('resetProfile').onclick=()=>applyEdit(factory);
+function exportData(){return JSON.stringify({format:'id6-simulator',version:1,...snapshot()},null,2)}
+function importData(raw){
+ try{
+  const p=JSON.parse(raw);
+  if(p.format==='id6-simulator'&&p.version===1&&applyEdit(p))return true;
+ }catch{}
+ $('saveState').textContent='配置无效或版本不兼容，已保留原设置。';return false;
+}
+$('exportProfile').onclick=()=>{
+ const link=document.createElement('a');
+ link.download='id6-profile.json';
+ link.href=URL.createObjectURL(new Blob([exportData()],{type:'application/json'}));
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+};
+$('importProfile').onclick=()=>$('profileFile').click();
+$('profileFile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(!file)return;
+ if(file.size>16384){$('saveState').textContent='文件过大，请选择模拟器导出的 JSON。';return}
+ try{importData(await file.text())}catch{$('saveState').textContent='无法读取配置文件。'}
+};
+phoneMode(globalThis.location?.hash!=='#simulator');refreshPhone();
 sync();
 if(typeof requestAnimationFrame==='function')requestAnimationFrame(frame);
+// Same-origin browser tabs can mirror saved changes; file URLs vary by browser.
+globalThis.addEventListener?.('storage',e=>{
+ if(e.key!==profileKey||!e.newValue||sliderStart)return;
+ try{
+  if(!restoreProfile(JSON.parse(e.newValue)))return;
+  historyStack=[];pick=-1;
+  if(page===6)pos=theme;
+  refreshPhone();draw();
+  $('saveState').textContent='已同步当前浏览器其他标签页的设置';
+ }catch{}
+});
 </script></html>
