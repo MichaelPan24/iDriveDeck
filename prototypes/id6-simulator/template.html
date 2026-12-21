@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iDriveDeck · F82 中控模拟器</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:3vw;max-width:1360px;background:#0b0e13;color:#f2f6fa;font:15px system-ui;--a:#ff803d}
+header,footer,nav,.pad,.ctrl{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header,footer{justify-content:space-between}header{margin:12px 0 24px}strong{font-size:22px;letter-spacing:-.5px}
+small,p{color:#abb8c7;font-size:13px}small{letter-spacing:1px}
+i{display:inline-block;transform:skew(-23deg);background:#57bdfa;width:6px;height:17px;box-shadow:8px 0 #405bbd,16px 0 #fa454c;margin:0 24px 0 5px}
+button,select{background:#171d26;color:inherit;border:1px solid #303a47;padding:11px 15px;border-radius:9px;font:inherit;cursor:pointer;touch-action:manipulation}
+button:active,button:hover,button[aria-pressed=true]{border-color:var(--a);color:var(--a)}
+nav{margin:18px 0}nav button{flex:auto;font-size:14px;padding:10px}
+svg{display:block;width:100%;height:auto;border-radius:10px;background:#080a0d;box-shadow:0 0 0 5px #232934,0 14px 28px #0005;user-select:none;touch-action:manipulation}
+[data-hit]{cursor:pointer}footer{background:#121821;border-radius:14px;padding:15px;margin:22px 0}
+.pad button{min-width:48px}#dial{width:80px;height:80px;border-radius:50%;border:5px double #7f8997;background:radial-gradient(#303843,#171c24);touch-action:none;font-weight:bold}
+input{accent-color:var(--a);width:130px}label{display:flex;align-items:center;gap:7px}
+#hint{color:var(--a)}@media(max-width:760px){footer{justify-content:center}.ctrl,.pad{justify-content:center}nav{gap:5px}nav button{font-size:13px;padding:7px}strong{font-size:18px}small{font-size:11px}#dial{width:64px;height:64px}.pad{gap:5px}.pad button{padding:9px}}
+@media(orientation:landscape) and (max-height:510px){body{padding:1.5vw}header,nav,p{display:none}svg{max-height:71vh}footer{margin:10px 0;padding:4px;justify-content:center}#dial{height:50px;width:50px;padding:0}.ctrl{font-size:12px}input{width:70px}}
+</style>
+<header><strong><i></i>iDriveDeck</strong><small>F82 M4　/　S55　·　离线模拟</small></header>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 480" width="1280" height="480" id="screen" aria-label="模拟车机屏幕"></svg>
+<nav id="tabs"></nav>
+<footer><div class="pad"><button id="home">菜单</button><button id="prev" aria-label="上一项">◀</button><button id="dial">确认</button><button id="next" aria-label="下一项">▶</button><button id="back">返回</button></div>
+<div class="ctrl"><select id="mode" aria-label="模拟工况"><option>自动演示</option><option>冷车怠速</option><option>日常巡航</option><option>高负载</option><option>手动调节</option></select>
+<label>负载<input id="load" type="range" min="0" max="100" value="45"><output id="pct">45%</output></label><button id="pause">暂停</button></div></footer>
+<p id="hint"></p><p>拖动旋钮或用方向键选择，按确认或 Enter 进入，Esc 返回。手机建议横屏。所有数值、计时与故障均为演示，未连接车辆。</p>
+<script>
+const {titles,signals,codes}=/*RESOURCE*/null;
+const $=id=>document.getElementById(id),screenEl=$('screen');
+const colors=['#ff803d','#53caff','#f34660','#52ebc1'],themes=['琥珀橙','冰川蓝','竞速红','薄荷绿'];
+const names=['SPORT','BOOST','WARM','SHIFT','LAUNCH','DME','THEMES'];
+const slots=[0,9,6,7,3,4,5,10,11],units=['bar','','°','°C','°C','bar','bar','°C','%','°C','V','rpm','km/h','%','kPa','g/s','%','kPa','°C','L/h','%','%','°','%','%','%','%','%','','°C','%','°C'];
+let page=0,pos=0,pick=-1,theme=0,accent=colors[0],t=0,paused=false,mode=0,load=.45,target=6500,start=null;
+const pad=n=>String(n).padStart(2,'0');
+const rect=(x,y,w,h,fill,r=5)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'"/>';
+const txt=(x,y,v,size=25,fill='#f3f6fa',anchor='middle',weight=500)=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-size="'+size+'" font-weight="'+weight+'" text-anchor="'+anchor+'">'+v+'</text>';
+const hit=(i,s)=>'<g data-hit="'+i+'">'+s+'</g>';
+function dial(x,y,val,max,unit,title){
+ let out='',r=141;
+ for(let i=0;i<=60;i++){
+  let a=(-120+i*4)*Math.PI/180,l=i%5?10:22;
+  out+='<line x1="'+(x+Math.sin(a)*r)+'" y1="'+(y-Math.cos(a)*r)+'" x2="'+(x+Math.sin(a)*(r-l))+'" y2="'+(y-Math.cos(a)*(r-l))+'" stroke="'+(i<60*val/max?accent:'#414957')+'" stroke-width="6"/>';
+ }
+ return out+txt(x,y-45,title,25,'#becad7')+txt(x,y+30,Math.round(val),79,'white','middle',650)+txt(x,y+68,unit,24,accent)+txt(x-115,y+113,'0',20)+txt(x+115,y+113,max,20);
+}
+function state(){
+ let f=load,cold=mode===1,run=start!==null?(t-start):null;
+ let speed=cold?0:Math.round(38+f*109),gear=cold?'P':f>.8?3:5;
+ if(run!==null){speed=Math.min(160,Math.floor(run*25));gear=1+Math.floor(speed/60);f=speed<160?.96:.35}
+ let rpm=cold&&run===null?980:Math.round(1100+f*5910);
+ let values=[(1.45*f).toFixed(2),(14.7-2*f).toFixed(1),19,32+Math.round(14*f),cold?28:82,Math.round(55+145*f),(2.3+3*f).toFixed(1),cold?34:92,10,cold?25:103,'14.2',rpm,speed,Math.round(f*100),Math.round(100+145*f),Math.round(280*f),Math.round(95*f),101,23,Math.round(62*f),68,Math.round(f*100),17,Math.round(f*180),2,-1,3,1,'1.00',cold?92:670,Math.round(95*f),39];
+ return {f,speed,gear,rpm,values,run};
+}
+function view(){
+ const {f,speed,gear,rpm,values,run}=state();
+ let s=rect(0,0,1280,480,'#0a0e14',0)+rect(0,0,1280,68,'#171e28',0)+rect(0,65,1280,3,accent,0);
+ s+=hit(-1,rect(0,0,420,64,'transparent')+txt(24,45,'‹   '+(page<0?'我的座驾':titles[page]),32,'white','start',600));
+ s+=txt(640,42,'F82   /   '+(names[page]||'iDriveDeck'),22,'#94a4ba')+txt(1248,43,'模拟    '+speed+' km/h　'+(gear==='P'?'P':'D'+gear),26,accent,'end');
+ if(page<0||pick>=0){
+  let list=page<0?titles:signals,n=page<0?pos:pick,base=Math.floor(n/10)*10;
+  list.slice(base,base+10).forEach((v,k)=>{
+   let x=24+620*(k%2),y=83+77*Math.floor(k/2),i=k+base;
+   s+=hit(i,rect(x,y,610,70,i===n?accent:'#19222e')+txt(x+22,y+45,pad(i+1)+'   '+v,26,i===n?'#101820':'white','start'));
+  });
+  if(pick>=0){
+   s+=txt(900,43,(n+1)+' / 32',21);
+   if(base>0)s+=hit(-2,rect(24,401,610,58,'#354150')+txt(330,441,'上一页',25));
+   if(base+10<list.length)s+=hit(-3,rect(644,401,610,58,'#354150')+txt(950,441,'下一页',25));
+  }
+ }else if(page===0){
+  let torque=550*f;
+  s+=dial(255,267,torque*rpm/7023,600,'HP','功率')+dial(1025,267,torque,650,'Nm','扭矩');
+  s+=rect(468,114,344,309,'#121a25',14)+txt(640,164,'发动机转速',24,'#b6c6d8')+txt(640,239,rpm,64,accent)+txt(640,275,'rpm',20)+txt(640,337,'机油温度    '+values[9]+' °C',26)+txt(640,385,'增压压力    '+values[0]+' bar',26);
+ }else if(page===1){
+  slots.forEach((id,i)=>{
+   let x=22+i%3*415,y=85+Math.floor(i/3)*128;
+   s+=hit(i,rect(x,y,403,117,i===pos?'#303944':'#171f2b')+rect(x,y,5,117,i===pos?accent:'#354150')+txt(x+18,y+37,signals[id],23,'#bac7d6','start')+txt(x+380,y+91,values[id]+' '+units[id],40,i===pos?accent:'white','end'));
+  });
+ }else if(page===2){
+  [9,7,4].forEach((id,i)=>{s+=dial(220+i*420,270,values[id],150,'°C',signals[id])});
+ }else if(page===3){
+  for(let i=0;i<32;i++)s+=rect(32+38*i,106,31,64,i*250<rpm?(i*250>=target-500?'#ff3542':accent):'#273140');
+  s+=txt(640,320,rpm+' rpm',106,rpm>=target?'#ff3542':'white')+txt(640,421,'换挡提示转速    ‹   '+target+' rpm   ›',34,accent);
+ }else if(page===4){
+  s+=txt(640,149,'0 – 100 km/h',42)+txt(640,296,(run===null?'0.00':Math.min(4,run).toFixed(2))+' s',108,accent);
+  s+=hit(0,rect(442,353,396,79,'#293441')+txt(640,405,start===null?'开始模拟计时':'重置计时',33));
+ }else if(page===5){
+  codes.forEach(([code,desc],i)=>{let y=97+i*116;s+=hit(i,rect(30,y,1220,100,i===pos?'#303944':'#18202b')+txt(58,y+63,code,32,accent,'start')+txt(245,y+62,desc,29,'white','start')+txt(1217,y+60,['已存储','待确认','当前故障'][i],24,'#bbcadd','end'))});
+ }else{
+  themes.forEach((v,i)=>{let x=38+305*i;s+=hit(i,rect(x,118,282,294,i===pos?'#384553':'#19212d')+rect(x+23,152,236,125,colors[i])+txt(x+141,342,v,30)+txt(x+141,385,i===theme?'已应用':i===pos?'确认应用':'',20,colors[i]))});
+ }
+ return '<g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">'+s+'</g>';
+}
+const hints=['旋转切换页面，按确认打开菜单','选择仪表格，按确认更换指标','切换冷车怠速或巡航，对比模拟温度','旋转调整换挡提示转速','按确认开始或重置模拟计时','仅展示示例故障，不读取或清除车辆数据','旋转选择配色，按确认应用'];
+function draw(){
+ screenEl.innerHTML=view();
+ $('hint').textContent=pick>=0?'选择指标并确认，已有指标会自动互换':page<0?'选择应用，按确认打开':hints[page];
+ [...$('tabs').children].forEach((el,i)=>el.setAttribute('aria-pressed',i===page));
+ $('pct').textContent=Math.round(load*100)+'%';
+}
+function go(i){page=i;pick=-1;pos=i===6?theme:0;start=null;draw()}
+function menu(){if(page>=0){pos=page;page=-1;pick=-1;start=null}draw()}
+function back(){if(pick>=0){pick=-1;draw()}else if(page<0)go(pos);else menu()}
+function turn(d){
+ const change=(i,n)=>(i+n+d)%n;
+ if(pick>=0)pick=change(pick,32);
+ else if(page===3)target=Math.min(8000,Math.max(6000,target+d*100));
+ else if([-1,1,5,6].includes(page))pos=change(pos,page<0?7:page===1?9:page===5?3:4);
+ else return go(change(page,7));
+ draw();
+}
+function enter(){
+ if(page<0)return go(pos);
+ if(page===1){
+  if(pick<0)pick=slots[pos];
+  else{let j=slots.indexOf(pick);if(j>=0)slots[j]=slots[pos];slots[pos]=pick;pick=-1}
+ }else if(page===4){start=start===null?t:null;if(paused)toggle()}
+ else if(page===6){theme=pos;accent=colors[pos];document.body.style.setProperty('--a',accent)}
+ else return menu();
+ draw();
+}
+function toggle(){paused=!paused;$('pause').textContent=paused?'继续':'暂停'}
+titles.forEach((v,i)=>{let el=document.createElement('button');el.textContent=v;el.onclick=()=>go(i);$('tabs').append(el)});
+$('home').onclick=menu;$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);$('back').onclick=back;$('pause').onclick=toggle;
+function sync(){
+ mode=$('mode').selectedIndex;
+ load=[.48+.44*Math.sin(t*.85),.04,.29,.98,+$('load').value/100][mode];
+ if(mode!==4)$('load').value=Math.round(load*100);
+ draw();
+}
+$('load').oninput=()=>{$('mode').selectedIndex=4;sync()};
+$('mode').onchange=sync;
+screenEl.onclick=e=>{
+ let el=e.target.closest('[data-hit]');if(!el)return;
+ let i=+el.dataset.hit;
+ if(i===-1)return back();
+ if(i===-2||i===-3){pick=Math.floor(pick/10)*10+(i===-2?-10:10);return draw()}
+ if(pick>=0)pick=i;else pos=i;
+ if(page===5)return draw();
+ enter();
+};
+let drag=null,moved=false;
+const knob=$('dial');
+knob.onpointerdown=e=>{knob.setPointerCapture(e.pointerId);drag=e.clientX-e.clientY;moved=false};
+knob.onpointermove=e=>{if(drag===null)return;let x=e.clientX-e.clientY;if(Math.abs(x-drag)>13){turn(Math.sign(x-drag));drag=x;moved=true}};
+knob.onpointerup=knob.onpointercancel=()=>drag=null;
+knob.onclick=e=>{if(!moved||!e.detail)enter();moved=false};
+document.addEventListener('keydown',e=>{
+ if(['INPUT','SELECT'].includes(e.target.tagName))return;
+ const key=e.key;
+ if(key==='Escape')back();
+ else if(key==='Enter')enter();
+ else if(key==='ArrowUp'||key==='ArrowLeft')turn(-1);
+ else if(key==='ArrowDown'||key==='ArrowRight')turn(1);
+ else return;
+ e.preventDefault();
+});
+let lastWheel=0;
+screenEl.onwheel=e=>{e.preventDefault();if(e.timeStamp-lastWheel>120){turn(Math.sign(e.deltaY));lastWheel=e.timeStamp}};
+let touching=false;
+screenEl.addEventListener('pointerdown',()=>touching=true);
+for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>touching=false);
+setInterval(()=>{if(!touching&&!paused&&page>=0&&page<5&&pick<0){t+=.1;sync()}},100);
+sync();
+</script></html>
