@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync(__dirname+'/iDriveDeck-Simulator.html','utf8');
 const nodes={};
-function element(){return {children:[],selectedIndex:0,value:45,addEventListener(){},append(x){this.children.push(x)},setAttribute(){}}}
+function element(){return {children:[],selectedIndex:0,value:45,events:{},addEventListener(type,fn){(this.events[type]??=[]).push(fn)},append(x){this.children.push(x)},setAttribute(){}}}
 const context=vm.createContext({document:{body:{style:{setProperty(){}}},createElement:element,addEventListener(){},getElementById:id=>nodes[id]??=element()},setInterval(){}});
 const run=src=>vm.runInContext(src,context);
 run(html.split('<script>')[1].split('</script>')[0]);
@@ -60,3 +60,29 @@ assert.equal(run('t'),.25);
 run('touching=true;frame(2100);touching=false;frame(2600)');
 assert.equal(run('t'),.25);
 console.log('PASS: time, pause, touch guard, shift thresholds and damping');
+run('slots.splice(0,9,0,9,6,7,3,4,5,10,11);mode=0;load=.48;theme=0;accent=colors[0];target=6500;go(0);menu()');
+for(let i=0;i<7;i++){
+ const svg=run('view()');
+ assert(svg.includes(run('titles[pos]')));
+ assert(!/undefined|NaN|Infinity/.test(svg));
+ if(process.argv[2])fs.writeFileSync(process.argv[2]+'/home'+i+'.svg','<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="480">'+svg+'</svg>');
+ assert.equal(run('enter();page'),i);
+ assert.equal(run('back();pos'),i);
+ run('turn(1)');
+}
+assert.equal(run('pos'),0);
+click(-4);assert.equal(run('pos'),6);
+click(-5);assert.equal(run('pos'),0);
+for(const fn of nodes.screen.events.pointerdown)fn({clientX:200,clientY:10});
+for(const fn of nodes.screen.events.pointerup)fn({clientX:50,clientY:14});
+click(0);
+assert.equal(run('page'),-1);
+assert.equal(run('pos'),1);
+let profile;
+context.localStorage={setItem:(_,s)=>profile=s};
+run('go(6);turn(1);enter();go(3);turn(1)');
+assert.equal(JSON.parse(profile).theme,1);
+assert.equal(JSON.parse(profile).target,6600);
+assert.equal(run('restoreProfile({slots:Array(9).fill(1),theme:2,target:6600})'),false);
+assert.equal(run('restoreProfile('+profile+')'),true);
+console.log('PASS: carousel, swipe guard, return focus and profile validation');
