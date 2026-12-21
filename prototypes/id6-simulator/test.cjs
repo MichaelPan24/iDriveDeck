@@ -42,3 +42,21 @@ for(let i=0;i<32;i++){
   assert(svg.includes(run('signals[pick]')));
 }
 console.log('PASS: 112 theme/load frames and 32 picker states');
+run('go(3);target=6500');
+click(100);assert.equal(run('target'),6400);
+click(101);assert.equal(run('target'),6500);
+assert.equal(run('shiftColor(6500)'),'#ff3548');
+assert.equal(run('shiftColor(6200)'),'#ffad35');
+assert.equal(run('shiftColor(5400)'),'#fae064');
+assert.equal(run('mode=4;load=1;state().rpm'),8000);
+run('frameTime=0;smooth("test",0)');
+const step=run('frameTime=92;smooth("test",1)');
+assert(step>.63&&step<.64);
+context.requestAnimationFrame=()=>{};
+run('go(0);mode=0;t=0;frame(100);frame(350)');
+assert.equal(run('t'),.25);
+run('toggle();frame(450);toggle();frame(2000)');
+assert.equal(run('t'),.25);
+run('touching=true;frame(2100);touching=false;frame(2600)');
+assert.equal(run('t'),.25);
+console.log('PASS: time, pause, touch guard, shift thresholds and damping');
