@@ -28,14 +28,14 @@ button:focus-visible{outline:2px solid var(--a)}
 <footer><div class="pad"><button id="home">菜单</button><button id="prev" aria-label="上一项">◀</button><button id="dial">确认</button><button id="next" aria-label="下一项">▶</button><button id="back">返回</button></div>
 <div class="ctrl"><select id="mode" aria-label="模拟工况"><option>自动演示</option><option>冷车怠速</option><option>日常巡航</option><option>高负载</option><option>手动调节</option></select>
 <label>负载<input id="load" type="range" min="0" max="100" value="45"><output id="pct">45%</output></label><button id="pause">暂停</button></div></footer>
-<p id="hint"></p><p>拖动旋钮或用方向键选择，按确认或 Enter 进入，Esc 返回。手机建议横屏。所有数值、计时与故障均为演示，未连接车辆。</p>
+<p id="hint"></p><p>主题、仪表布局和换挡目标会在浏览器允许时保存在本机。拖动旋钮或用方向键选择，按确认或 Enter 进入，Esc 返回。手机建议横屏。所有数值、计时与故障均为演示，未连接车辆。</p>
 <script>
 const {titles,signals,codes}=/*RESOURCE*/null;
 const $=id=>document.getElementById(id),screenEl=$('screen');
 const colors=['#ff803d','#53caff','#f34660','#52ebc1'],themes=['琥珀橙','冰川蓝','竞速红','薄荷绿'];
 const names=['SPORT','BOOST','WARM','SHIFT','LAUNCH','DME','THEMES'];
 const slots=[0,9,6,7,3,4,5,10,11],units=['bar','','°','°C','°C','bar','bar','°C','%','°C','V','rpm','km/h','%','kPa','g/s','%','kPa','°C','L/h','%','%','°','%','%','%','%','%','','°C','%','°C'];
-let page=0,pos=0,pick=-1,theme=0,accent=colors[0],t=0,paused=false,mode=0,load=.45,target=6500,start=null;
+let page=-1,pos=0,pick=-1,theme=0,accent=colors[0],t=0,paused=false,mode=0,load=.45,target=6500,start=null;
 const pad=n=>String(n).padStart(2,'0');
 const rect=(x,y,w,h,fill,r=5)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'"/>';
 const txt=(x,y,v,size=25,fill='#f3f6fa',anchor='middle',weight=500)=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-size="'+size+'" font-weight="'+weight+'" text-anchor="'+anchor+'">'+v+'</text>';
@@ -141,13 +141,82 @@ function state(){
  let values=[(1.45*f).toFixed(2),(14.7-2*f).toFixed(1),19,32+Math.round(14*f),cold?28:82,Math.round(55+145*f),(2.3+3*f).toFixed(1),cold?34:92,10,cold?25:103,'14.2',rpm,speed,Math.round(f*100),Math.round(100+145*f),Math.round(280*f),Math.round(95*f),101,23,Math.round(62*f),68,Math.round(f*100),17,Math.round(f*180),2,-1,3,1,'1.00',cold?92:670,Math.round(95*f),39];
  return {f,speed,gear,rpm,values,run};
 }
+const profileKey='id6.simulator.profile.1';
+function restoreProfile(p){
+ if(!p||!Number.isInteger(p.theme)||!colors[p.theme]||!Number.isInteger(p.target)||
+    p.target<6000||p.target>8000||p.target%100||!Array.isArray(p.slots)||
+    p.slots.length!==9||new Set(p.slots).size!==9||
+    !p.slots.every(n=>Number.isInteger(n)&&n>=0&&n<signals.length))return false;
+ slots.splice(0,9,...p.slots);
+ target=p.target;theme=p.theme;accent=colors[theme];
+ document.body.style.setProperty('--a',accent);
+ return true;
+}
+function saveProfile(){
+ try{localStorage.setItem(profileKey,JSON.stringify({slots,theme,target}))}catch{}
+}
+try{restoreProfile(JSON.parse(localStorage.getItem(profileKey)))}catch{}
+const limits=[2,20,50,100,150,250,8,130,100,150,16,8000,250,100,255,300,100,115,50,100,100,100,50,250,25,25,25,25,1.3,1100,100,100];
+function preview(i,f,rpm,values){
+ let s='';
+ if(i===0){
+  const torque=f*550*Math.min(1,7200/rpm);
+  for(const [x,v,max,u] of [[-83,torque*rpm/7023,600,'HP'],[83,torque,650,'Nm']]){
+   s+='<g transform="translate('+x+' 0)"><circle r="77" fill="url(#dial)" stroke="url(#rim)" stroke-width="2"/>'+
+    arc(68,-121,121,5,'#444b57')+arc(68,-121,-121+242*v/max,5,accent);
+   for(let k=-120;k<=120;k+=20)s+='<path d="M'+polar(62,k)+'L'+polar(54,k)+'" stroke="#cfd6df" stroke-width="2"/>';
+   s+=txt(0,10,Math.round(v),35,'white','middle',650)+txt(0,39,u,18,accent)+'</g>';
+  }
+ }else if(i===1){
+  for(let k=0;k<3;k++){
+   const y=-64+k*48,id=slots[k];
+   s+=txt(-148,y+18,signals[id],19,'#cbd3dd','start')+txt(150,y+18,values[id]+' '+units[id],21,'white','end')+
+    rect(-148,y+29,296,4,'#39404b')+rect(-148,y+29,296*Math.min(1,Math.abs(Number(values[id]))/limits[id]),4,accent);
+  }
+ }else if(i===2){
+  [9,7,4].forEach((id,k)=>{
+   let x=(k-1)*104;
+   s+=rect(x-7,-69,14,94,'#37404d',7)+rect(x-5,25-values[id]*.6,10,values[id]*.6,accent)+
+    '<circle cx="'+x+'" cy="27" r="12" fill="'+accent+'"/>'+txt(x,72,values[id]+'°',23)+txt(x,-80,['机油','水温','变速箱'][k],18,'#c9d2df');
+   for(let j=0;j<5;j++)s+=rect(x+14,-64+j*20,10,2,'#a0a8b2');
+  });
+ }else if(i===3){
+  s+=lights(rpm,-155,-48,310,33,24)+txt(0,55,rpm+' rpm',45,shiftColor(rpm));
+ }else if(i===4){
+  s+=arc(70,0,359,4,'#818d9b')+arc(70,0,360*(t%4)/4,5,accent)+rect(-12,-86,24,8,accent)+txt(0,12,'0–100',32)+txt(0,42,'km/h',17,accent);
+ }else if(i===5){
+  s+='<path d="M-93 -34H-50L-33 -52H38L56 -35H85V-13H104V30H83V49H-36L-57 29H-93Z M-114 -20V22 M-114 1H-93 M-26 -69H28 M0 -69V-52" fill="none" stroke="'+accent+'" stroke-width="7" stroke-linejoin="round"/>'+txt(0,16,'DME',31);
+ }else{
+  colors.forEach((c,k)=>{s+='<g transform="translate('+(-107+k*71)+' 0) skewX(-14)">'+rect(-27,-56,54,112,c,4)+(theme===k?rect(-27,66,54,4,'white'):'')+'</g>'});
+ }
+ return s;
+}
+function dashboard(f,rpm,values){
+ const base=Math.min(4,Math.max(0,pos-1));
+ const info=[rpm+' rpm',slots.length+' 项实时指标','模拟温度 · °C','目标 '+target+' rpm','模拟加速计时',codes.length+' 条示例记录',themes[theme]];
+ let s='';
+ for(let k=0;k<3;k++){
+  const i=base+k,x=56+k*394,on=i===pos;
+  let tile=rect(0,0,380,334,'url(#panel)',6)+rect(0,0,380,65,on?'url(#focus)':'url(#bar)',3)+
+   rect(0,63,380,on?4:1,on?accent:'#525b68',0)+txt(22,43,titles[i],28,'white','start',600)+
+   txt(355,42,pad(i+1),20,on?accent:'#a4afbc','end')+
+   '<g transform="translate(190 173)">'+preview(i,f,rpm,values)+'</g>'+
+   line(20,276,340)+txt(22,314,info[i],22,on?accent:'#b3c0d0','start')+txt(345,315,'›',32,on?accent:'#9ba4b2');
+  if(on)tile+='<rect x="1" y="1" width="378" height="332" rx="6" fill="none" stroke="'+accent+'" stroke-width="2"/>';
+  s+=hit(i,'<g transform="translate('+x+' 90)">'+tile+'</g>');
+ }
+ for(let i=0;i<7;i++)s+=rect(523+i*34,449,26,5,i===pos?accent:'#47505b');
+ return s+hit(-4,rect(0,80,54,350,'transparent')+txt(26,268,'‹',52,accent))+
+  hit(-5,rect(1226,80,54,350,'transparent')+txt(1254,268,'›',52,accent));
+}
 function view(){
  const {f,speed,gear,rpm,values,run}=state();
  let s=defs()+rect(0,0,1280,480,'url(#stage)',0)+rect(0,0,1280,64,'url(#bar)',0)+line(0,64,1280,'#69717e')+rect(0,62,362,3,accent,0);
- s+=hit(-1,rect(0,0,420,62,'transparent')+txt(31,43,'‹',38,accent)+txt(66,42,pick>=0?'选择仪表指标':page<0?'我的座驾':titles[page],29,'white','start'));
+ s+=hit(-1,rect(0,0,420,62,'transparent')+txt(31,43,page<0?'≡':'‹',32,accent)+txt(66,42,pick>=0?'选择仪表指标':page<0?'我的座驾':titles[page],29,'white','start'));
  s+=txt(640,40,'F82   /   '+(names[page]||'iDriveDeck'),21,'#a8b0bc')+txt(1000,40,'模拟',20,'#a8b0bc')+txt(1170,42,speed+' km/h',25,'white','end')+txt(1227,43,gear==='P'?'P':'D'+gear,29,accent);
- if(page<0||pick>=0){
-  let list=page<0?titles:signals,n=page<0?pos:pick,base=Math.floor(n/10)*10;
+ if(page<0)s+=dashboard(f,rpm,values);
+ else if(pick>=0){
+  let list=signals,n=pick,base=Math.floor(n/10)*10;
   list.slice(base,base+10).forEach((v,k)=>{
    let x=24+620*(k%2),y=83+77*Math.floor(k/2),i=k+base;
    s+=hit(i,panel(x,y,610,70,i===n)+txt(x+24,y+44,pad(i+1),21,i===n?accent:'#929baa','start')+txt(x+83,y+45,v,26,'white','start')+txt(x+576,y+44,'›',29,accent));
@@ -182,7 +251,7 @@ function view(){
 }
 const hints=['旋转切换页面，按确认打开菜单','选择仪表格，按确认更换指标','切换冷车怠速或巡航，对比模拟温度','旋转或点按 − / + 调整目标，手动负载可演示至 8000 rpm','按确认开始或重置模拟计时','仅展示示例故障，不读取或清除车辆数据','旋转选择配色，按确认应用'];
 function draw(){
- const section=page+'/'+(pick>=0);
+ const section=(page<0?'home'+Math.min(4,Math.max(0,pos-1)):page)+'/'+(pick>=0);
  if(previousPage!==section){
   needles.clear();
   transition?.cancel();
@@ -194,7 +263,7 @@ function draw(){
   previousPage=section;
  }
  screenEl.innerHTML=view();
- $('hint').textContent=pick>=0?'选择指标并确认，已有指标会自动互换':page<0?'选择应用，按确认打开':hints[page];
+ $('hint').textContent=pick>=0?'选择指标并确认，已有指标会自动互换':page<0?'左右滑动浏览卡片，点按打开，或旋转后按确认':hints[page];
  [...$('tabs').children].forEach((el,i)=>el.setAttribute('aria-pressed',i===page));
  $('pct').textContent=Math.round(load*100)+'%';
 }
@@ -204,7 +273,7 @@ function back(){if(pick>=0){pick=-1;draw()}else if(page<0)go(pos);else menu()}
 function turn(d){
  const change=(i,n)=>(i+n+d)%n;
  if(pick>=0)pick=change(pick,32);
- else if(page===3)target=Math.min(8000,Math.max(6000,target+d*100));
+ else if(page===3){target=Math.min(8000,Math.max(6000,target+d*100));saveProfile()}
  else if([-1,1,5,6].includes(page))pos=change(pos,page<0?7:page===1?9:page===5?3:4);
  else return go(change(page,7));
  draw();
@@ -213,9 +282,9 @@ function enter(){
  if(page<0)return go(pos);
  if(page===1){
   if(pick<0)pick=slots[pos];
-  else{let j=slots.indexOf(pick);if(j>=0)slots[j]=slots[pos];slots[pos]=pick;pick=-1}
+  else{let j=slots.indexOf(pick);if(j>=0)slots[j]=slots[pos];slots[pos]=pick;pick=-1;saveProfile()}
  }else if(page===4){start=start===null?t:null;if(paused)toggle()}
- else if(page===6){theme=pos;accent=colors[pos];document.body.style.setProperty('--a',accent)}
+ else if(page===6){theme=pos;accent=colors[pos];document.body.style.setProperty('--a',accent);saveProfile()}
  else return menu();
  draw();
 }
@@ -230,10 +299,26 @@ function sync(){
 }
 $('load').oninput=()=>{$('mode').selectedIndex=4;sync()};
 $('mode').onchange=sync;
+let swipe=null,skipTap=false;
+screenEl.addEventListener('pointerdown',e=>{
+ skipTap=false;
+ if(page<0)swipe=[e.clientX,e.clientY];
+});
+screenEl.addEventListener('pointercancel',()=>swipe=null);
+screenEl.addEventListener('pointerup',e=>{
+ if(!swipe)return;
+ const dx=e.clientX-swipe[0],dy=e.clientY-swipe[1];
+ swipe=null;
+ if(page<0&&Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)){
+  skipTap=true;turn(dx<0?1:-1);
+ }
+});
 screenEl.onclick=e=>{
+ if(skipTap){skipTap=false;return}
  let el=e.target.closest('[data-hit]');if(!el)return;
  let i=+el.dataset.hit;
- if(i===-1)return back();
+ if(i===-1)return page<0?menu():back();
+ if(page<0&&(i===-4||i===-5))return turn(i===-4?-1:1);
  if(page===3&&(i===100||i===101))return turn(i===100?-1:1);
  if(i===-2||i===-3){pick=Math.floor(pick/10)*10+(i===-2?-10:10);return draw()}
  if(pick>=0)pick=i;else pos=i;
@@ -263,7 +348,7 @@ screenEl.addEventListener('pointerdown',()=>touching=true);
 for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>touching=false);
 function frame(now){
  requestAnimationFrame(frame);
- if(document.hidden||paused||touching||page<0||page>=5||pick>=0){lastFrame=null;return}
+ if(document.hidden||paused||touching||page>=5||pick>=0){lastFrame=null;return}
  if(lastFrame===null)lastFrame=now;
  const dt=now-lastFrame;
  if(dt<(motion?.matches?100:32))return;
