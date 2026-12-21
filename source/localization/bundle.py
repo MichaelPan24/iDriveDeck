@@ -66,12 +66,22 @@ def package(args):
         run(sys.executable, LOC / "test_render.py")
         run("node", "--test", UI / "installer_zh.test.cjs")
         run("sh", "-n", ROOT / NATIVE / "build.sh")
+        simulator = Path('prototypes/id6-simulator')
+        if args.simulator:
+            dest = Path(tmp) / simulator
+            dest.mkdir(parents=True)
+            for name in ('build.py', 'test.cjs', 'template.html'):
+                shutil.copyfile(ROOT.parent / simulator / name, dest / name)
+            run(sys.executable, dest / 'build.py')
+            run("node", dest / 'test.cjs')
         stage = Path(tmp) / "overlay"
         run(sys.executable, LOC / "build_menus.py", stage)
         files = {"source/" + path.as_posix(): (stage / path).read_bytes()
                  for path in build_menus.FILES}
         for path in [UI / "index.html", NATIVE / "generated/zh_font.h"]:
             files["source/" + path.as_posix()] = (work / path).read_bytes()
+        if args.simulator:
+            files['preview/iDriveDeck-Simulator.html'] = (dest / 'iDriveDeck-Simulator.html').read_bytes()
         files["FONT-LICENSE.txt"] = args.license.read_bytes()
         if not files["FONT-LICENSE.txt"].strip():
             raise ValueError("Empty font license")
@@ -99,6 +109,7 @@ if __name__ == "__main__":
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("check")
     bundle = sub.add_parser("resources")
+    bundle.add_argument("--simulator", action="store_true", help="Build, test and include offline preview")
     bundle.add_argument("output", type=Path)
     bundle.add_argument("--font", required=True, type=Path)
     bundle.add_argument("--index", type=int, default=0)
