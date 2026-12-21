@@ -22,3 +22,7 @@ python3 source/localization/bundle.py check
 在独立源码副本中使用资源。先执行上游英文资源生成步骤，再按路径合并中文 XML、字库和页面。保留原始英文源码用于重新生成和回归测试。按 source/localization/FULLSCREEN.md 设置 ID6_LOCALE、ID6_CJK_FONT 和 ID6_CJK_INDEX，使用相同字体面重新构建全屏程序。构建脚本会重新生成字库。原生 XML 与全屏程序分别打包，覆盖 XML 不会改变已编译的全屏程序。
 
 按 source/docs/RELEASE-BUILD.md 使用已验证的中文车机程序重新准备 payload 和 installer-profiles.json，再构建桌面程序。不得将上游英文 payload 当作中文版。EntryNav2 车机程序不在此包范围内。发布前须另行核对授权、签名、备份及恢复流程。
+
+## 离线预览
+
+在 resources 命令后加上 `--simulator` 可从同一份中文词库生成模拟器并运行 Node.js 测试，测试通过后才将 HTML 放入压缩包的 preview 目录。使用浏览器打开该文件即可。卡片采用模拟读数，界面布局由 SVG 实现，无法验证 QNX 实机字形或车辆通信。preview 目录无需放入车机或安装器。
