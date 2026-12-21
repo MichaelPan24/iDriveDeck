@@ -1,0 +1,28 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(__dirname+'/iDriveDeck-Simulator.html','utf8');
+const nodes={};
+function element(){return {children:[],selectedIndex:0,value:45,addEventListener(){},append(x){this.children.push(x)},setAttribute(){}}}
+const context=vm.createContext({document:{body:{style:{setProperty(){}}},createElement:element,addEventListener(){},getElementById:id=>nodes[id]??=element()},setInterval(){}});
+const run=src=>vm.runInContext(src,context);
+run(html.split('<script>')[1].split('</script>')[0]);
+for(let i=0;i<7;i++){
+ const svg=run('go('+i+');view()');
+ assert(!/undefined|NaN/.test(svg));
+ if(process.argv[2]) fs.writeFileSync(process.argv[2]+'/'+i+'.svg','<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="480">'+svg+'</svg>');
+}
+assert.equal(run('go(0);menu();turn(1);enter();page'),1);
+assert.equal(run('enter();turn(1);enter();slots[0]'),1);
+assert.equal(run('enter();pick=9;enter();slots[1]'),1);
+assert.equal(run('enter();turn(1);back();pick'),-1);
+assert.equal(run('go(3);turn(1);target'),6600);
+assert.equal(run('go(4);enter();t=4;state().speed'),100);
+assert.equal(run('enter();state().run'),null);
+assert.equal(run('go(6);turn(1);enter();theme'),1);
+assert.equal(run('mode=1;state().rpm'),980);
+assert.equal(run('signals.length'),32);
+assert.equal(run('codes.length'),3);
+run("go(1);pos=0;enter();pick=0");
+const click=i=>nodes.screen.onclick({target:{closest:()=>({dataset:{hit:i}})}});
+click(-3);click(-3);click(-3);assert.equal(run('pick'),30);
+click(31);assert.equal(run('slots[0]'),31);
+console.log('PASS: seven screens, selectors, controls, 32 signals');
