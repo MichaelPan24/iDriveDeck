@@ -17,6 +17,10 @@ svg{display:block;width:100%;height:auto;border-radius:10px;background:#080a0d;b
 input{accent-color:var(--a);width:130px}label{display:flex;align-items:center;gap:7px}
 #hint{color:var(--a)}@media(max-width:760px){footer{justify-content:center}.ctrl,.pad{justify-content:center}nav{gap:5px}nav button{font-size:13px;padding:7px}strong{font-size:18px}small{font-size:11px}#dial{width:64px;height:64px}.pad{gap:5px}.pad button{padding:9px}}
 @media(orientation:landscape) and (max-height:510px){body{padding:1.5vw}header,nav,p{display:none}svg{max-height:71vh}footer{margin:10px 0;padding:4px;justify-content:center}#dial{height:50px;width:50px;padding:0}.ctrl{font-size:12px}input{width:70px}}
+nav button[aria-pressed=true]{background:linear-gradient(0deg,#262b33,#14171c);box-shadow:inset 0 -2px var(--a)}
+#dial{background:radial-gradient(circle at 50% 52%,#15191d 40%,#434a52 62%,#171b20 64%,#858b93 70%);box-shadow:0 4px 9px #000a}
+button:focus-visible{outline:2px solid var(--a)}
+@media(orientation:landscape) and (max-height:510px){svg{width:auto;max-width:100%;margin:auto;height:66vh}footer{gap:4px}.pad button,.ctrl button,.ctrl select{padding:7px;font-size:12px;min-width:36px}}
 </style>
 <header><strong><i></i>iDriveDeck</strong><small>F82 M4　/　S55　·　离线模拟</small></header>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 480" width="1280" height="480" id="screen" aria-label="模拟车机屏幕"></svg>
@@ -36,13 +40,52 @@ const pad=n=>String(n).padStart(2,'0');
 const rect=(x,y,w,h,fill,r=5)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'"/>';
 const txt=(x,y,v,size=25,fill='#f3f6fa',anchor='middle',weight=500)=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-size="'+size+'" font-weight="'+weight+'" text-anchor="'+anchor+'">'+v+'</text>';
 const hit=(i,s)=>'<g data-hit="'+i+'">'+s+'</g>';
+function defs(){
+ return `<defs>
+ <linearGradient id="bar" x2="0" y2="1"><stop stop-color="#323741"/><stop offset="1" stop-color="#0a0c10"/></linearGradient>
+ <linearGradient id="panel" x2="1" y2=".15"><stop stop-color="#252a32"/><stop offset="1" stop-color="#10141a"/></linearGradient>
+ <linearGradient id="focus"><stop stop-color="${accent}" stop-opacity=".47"/><stop offset="1" stop-color="${accent}" stop-opacity=".04"/></linearGradient>
+ <linearGradient id="rim" x2=".22" y2="1"><stop stop-color="#f5f8ff"/><stop offset=".27" stop-color="#525967"/><stop offset=".55" stop-color="#11151b"/><stop offset=".91" stop-color="#9ca5af"/><stop offset="1" stop-color="#272d35"/></linearGradient>
+ <radialGradient id="dial"><stop stop-color="#1e232b"/><stop offset=".7" stop-color="#090b0e"/><stop offset="1" stop-color="#20242a"/></radialGradient>
+ <radialGradient id="stage"><stop stop-color="#19202a"/><stop offset="1" stop-color="#040609"/></radialGradient>
+ </defs>`;
+}
+const line=(x,y,w,col='#424850')=>rect(x,y,w,1,col,0);
+function panel(x,y,w,h,active){
+ return rect(x,y,w,h,active?'url(#focus)':'url(#panel)',2)+line(x,y,w,active?accent:'#414956')+
+ (active?rect(x,y,6,h,accent,0)+line(x,y+h-1,w,accent):'');
+}
+function polar(r,a){return [r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)]}
+function arc(r,from,to,width,color){
+ if(to<=from)return '';
+ return `<path d="M${polar(r,from)} A${r} ${r} 0 ${to-from>180?1:0} 1 ${polar(r,to)}" stroke="${color}" stroke-width="${width}" fill="none"/>`;
+}
 function dial(x,y,val,max,unit,title){
- let out='',r=141;
- for(let i=0;i<=60;i++){
-  let a=(-120+i*4)*Math.PI/180,l=i%5?10:22;
-  out+='<line x1="'+(x+Math.sin(a)*r)+'" y1="'+(y-Math.cos(a)*r)+'" x2="'+(x+Math.sin(a)*(r-l))+'" y2="'+(y-Math.cos(a)*(r-l))+'" stroke="'+(i<60*val/max?accent:'#414957')+'" stroke-width="6"/>';
+ const fraction=Math.max(0,Math.min(1,val/max)), angle=-128+256*fraction;
+ let out=`<g transform="translate(${x} ${y})"><circle r="191" fill="#040506" stroke="url(#rim)" stroke-width="4"/><circle r="184" fill="url(#dial)" stroke="#393f48" stroke-width="2"/>`;
+ out+=arc(173,-128,128,9,'#383f48')+arc(173,-128,angle,9,accent)+arc(181,-128,angle,2,accent);
+ const major=max===650?5:6;
+ for(let i=0;i<=major*5;i++){
+  let a=-128+i*256/(major*5),big=i%5===0;
+  out+=`<path d="M${polar(165,a)} L${polar(big?145:155,a)}" stroke="${big?'white':'#929ba6'}" stroke-width="${big?3:1.5}"/>`;
+  if(big){let [xx,yy]=polar(123,a);out+=txt(xx,yy+7,Math.round(max*i/(major*5)),20,'#d6dde4')}
  }
- return out+txt(x,y-45,title,25,'#becad7')+txt(x,y+30,Math.round(val),79,'white','middle',650)+txt(x,y+68,unit,24,accent)+txt(x-115,y+113,'0',20)+txt(x+115,y+113,max,20);
+ out+=`<g transform="rotate(${angle})"><path d="M-8 -143 L0 -183 L8 -143Z" fill="${accent}"/><path d="M0 -145 L0 -177" stroke="#fff" stroke-width="1.6"/></g>`;
+ return out+txt(0,-44,title,22,'#cad0d9')+txt(0,24,Math.round(val),66,'white','middle',600)+txt(0,61,unit,22,accent)+rect(-28,136,56,3,accent)+ '</g>';
+}
+function centerPanel(rpm,values){
+ let s=txt(640,140,'发动机转速',24,'#b5bdc9')+txt(640,223,rpm,80,'white','middle',600)+txt(640,255,'rpm',21,accent);
+ for(let i=0;i<28;i++)s+=rect(475+i*12,279,9,13,i<rpm/8000*28?accent:'#393f49',1);
+ [9,0].forEach((id,i)=>{
+  let y=352+63*i;
+  s+=line(466,y-42,348)+txt(470,y,signals[id],23,'#bcc3ce','start')+txt(806,y,values[id]+' '+units[id],28,'white','end');
+ });
+ return s;
+}
+function themeSample(x,y,color){
+ let svg=arc(98,-99,99,7,'#515764')+arc(98,-99,36,7,color);
+ for(let a=-96;a<=96;a+=12)svg+='<path d="M'+polar(89,a)+' L'+polar(76,a)+'" stroke="white" stroke-width="2"/>';
+ return '<g transform="translate('+x+' '+y+')">'+svg+txt(0,8,'M4',38,color)+'</g>';
 }
 function state(){
  let f=load,cold=mode===1,run=start!==null?(t-start):null;
@@ -54,14 +97,14 @@ function state(){
 }
 function view(){
  const {f,speed,gear,rpm,values,run}=state();
- let s=rect(0,0,1280,480,'#0a0e14',0)+rect(0,0,1280,68,'#171e28',0)+rect(0,65,1280,3,accent,0);
- s+=hit(-1,rect(0,0,420,64,'transparent')+txt(24,45,'‹   '+(page<0?'我的座驾':titles[page]),32,'white','start',600));
- s+=txt(640,42,'F82   /   '+(names[page]||'iDriveDeck'),22,'#94a4ba')+txt(1248,43,'模拟    '+speed+' km/h　'+(gear==='P'?'P':'D'+gear),26,accent,'end');
+ let s=defs()+rect(0,0,1280,480,'url(#stage)',0)+rect(0,0,1280,64,'url(#bar)',0)+line(0,64,1280,'#69717e')+rect(0,62,362,3,accent,0);
+ s+=hit(-1,rect(0,0,420,62,'transparent')+txt(31,43,'‹',38,accent)+txt(66,42,pick>=0?'选择仪表指标':page<0?'我的座驾':titles[page],29,'white','start'));
+ s+=txt(640,40,'F82   /   '+(names[page]||'iDriveDeck'),21,'#a8b0bc')+txt(1000,40,'模拟',20,'#a8b0bc')+txt(1170,42,speed+' km/h',25,'white','end')+txt(1227,43,gear==='P'?'P':'D'+gear,29,accent);
  if(page<0||pick>=0){
   let list=page<0?titles:signals,n=page<0?pos:pick,base=Math.floor(n/10)*10;
   list.slice(base,base+10).forEach((v,k)=>{
    let x=24+620*(k%2),y=83+77*Math.floor(k/2),i=k+base;
-   s+=hit(i,rect(x,y,610,70,i===n?accent:'#19222e')+txt(x+22,y+45,pad(i+1)+'   '+v,26,i===n?'#101820':'white','start'));
+   s+=hit(i,panel(x,y,610,70,i===n)+txt(x+24,y+44,pad(i+1),21,i===n?accent:'#929baa','start')+txt(x+83,y+45,v,26,'white','start')+txt(x+576,y+44,'›',29,accent));
   });
   if(pick>=0){
    s+=txt(900,43,(n+1)+' / 32',21);
@@ -71,24 +114,25 @@ function view(){
  }else if(page===0){
   let torque=550*f;
   s+=dial(255,267,torque*rpm/7023,600,'HP','功率')+dial(1025,267,torque,650,'Nm','扭矩');
-  s+=rect(468,114,344,309,'#121a25',14)+txt(640,164,'发动机转速',24,'#b6c6d8')+txt(640,239,rpm,64,accent)+txt(640,275,'rpm',20)+txt(640,337,'机油温度    '+values[9]+' °C',26)+txt(640,385,'增压压力    '+values[0]+' bar',26);
+  s+=centerPanel(rpm,values);
  }else if(page===1){
   slots.forEach((id,i)=>{
    let x=22+i%3*415,y=85+Math.floor(i/3)*128;
-   s+=hit(i,rect(x,y,403,117,i===pos?'#303944':'#171f2b')+rect(x,y,5,117,i===pos?accent:'#354150')+txt(x+18,y+37,signals[id],23,'#bac7d6','start')+txt(x+380,y+91,values[id]+' '+units[id],40,i===pos?accent:'white','end'));
+   s+=hit(i,panel(x,y,403,117,i===pos)+txt(x+18,y+37,signals[id],23,'#bac7d6','start')+txt(x+380,y+91,values[id]+' '+units[id],40,i===pos?accent:'white','end'));
   });
  }else if(page===2){
   [9,7,4].forEach((id,i)=>{s+=dial(220+i*420,270,values[id],150,'°C',signals[id])});
  }else if(page===3){
+  for(let i=0;i<=8;i++)s+=txt(48+i*148,209,i,21);
   for(let i=0;i<32;i++)s+=rect(32+38*i,106,31,64,i*250<rpm?(i*250>=target-500?'#ff3542':accent):'#273140');
-  s+=txt(640,320,rpm+' rpm',106,rpm>=target?'#ff3542':'white')+txt(640,421,'换挡提示转速    ‹   '+target+' rpm   ›',34,accent);
+  s+=txt(640,335,rpm+' rpm',106,rpm>=target?'#ff3542':'white')+txt(640,421,'换挡提示转速    ‹   '+target+' rpm   ›',34,accent);
  }else if(page===4){
-  s+=txt(640,149,'0 – 100 km/h',42)+txt(640,296,(run===null?'0.00':Math.min(4,run).toFixed(2))+' s',108,accent);
-  s+=hit(0,rect(442,353,396,79,'#293441')+txt(640,405,start===null?'开始模拟计时':'重置计时',33));
+  s+=rect(229,316,822,6,'#323a46')+rect(229,316,822*Math.min(1,(run||0)/4),6,accent)+txt(640,149,'0 – 100 km/h',42)+txt(640,296,(run===null?'0.00':Math.min(4,run).toFixed(2))+' s',108,accent);
+  s+=hit(0,panel(442,353,396,79,true)+txt(640,405,start===null?'开始模拟计时':'重置计时',33));
  }else if(page===5){
-  codes.forEach(([code,desc],i)=>{let y=97+i*116;s+=hit(i,rect(30,y,1220,100,i===pos?'#303944':'#18202b')+txt(58,y+63,code,32,accent,'start')+txt(245,y+62,desc,29,'white','start')+txt(1217,y+60,['已存储','待确认','当前故障'][i],24,'#bbcadd','end'))});
+  codes.forEach(([code,desc],i)=>{let y=97+i*116;s+=hit(i,panel(30,y,1220,100,i===pos)+txt(58,y+63,code,32,accent,'start')+txt(245,y+62,desc,29,'white','start')+txt(1217,y+60,['已存储','待确认','当前故障'][i],24,'#bbcadd','end'))});
  }else{
-  themes.forEach((v,i)=>{let x=38+305*i;s+=hit(i,rect(x,118,282,294,i===pos?'#384553':'#19212d')+rect(x+23,152,236,125,colors[i])+txt(x+141,342,v,30)+txt(x+141,385,i===theme?'已应用':i===pos?'确认应用':'',20,colors[i]))});
+  themes.forEach((v,i)=>{let x=38+305*i;s+=hit(i,panel(x,118,282,294,i===pos)+themeSample(x+141,256,colors[i])+txt(x+141,342,v,30)+txt(x+141,385,i===theme?'已应用':i===pos?'确认应用':'',20,colors[i]))});
  }
  return '<g font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif">'+s+'</g>';
 }
@@ -161,6 +205,6 @@ screenEl.onwheel=e=>{e.preventDefault();if(e.timeStamp-lastWheel>120){turn(Math.
 let touching=false;
 screenEl.addEventListener('pointerdown',()=>touching=true);
 for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>touching=false);
-setInterval(()=>{if(!touching&&!paused&&page>=0&&page<5&&pick<0){t+=.1;sync()}},100);
+setInterval(()=>{if(!touching&&!paused&&page>=0&&page<5&&pick<0){t=Math.round((t+.1)*10)/10;sync()}},100);
 sync();
 </script></html>
