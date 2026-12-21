@@ -13,6 +13,7 @@ ROOT = HERE.parent
 
 def captions():
     labels = json.loads((HERE / "zh-CN.json").read_text(encoding="utf8"))
+    labels.update(json.loads((HERE / "dme-zh-CN.json").read_text(encoding="utf8")))
     labels.update(json.loads((HERE / "fullscreen-zh-CN.json").read_text(encoding="utf8")))
     signals = ROOT / "native/src/common/boost_signals.def"
     for line in signals.read_text(encoding="utf8").splitlines():
