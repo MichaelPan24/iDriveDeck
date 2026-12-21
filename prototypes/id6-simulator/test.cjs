@@ -2,7 +2,8 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const html=fs.readFileSync(__dirname+'/iDriveDeck-Simulator.html','utf8');
 const nodes={};
 function element(){return {children:[],selectedIndex:0,value:45,events:{},addEventListener(type,fn){(this.events[type]??=[]).push(fn)},append(x){this.children.push(x)},setAttribute(){}}}
-const context=vm.createContext({document:{body:{style:{setProperty(){}}},createElement:element,addEventListener(){},getElementById:id=>nodes[id]??=element()},setInterval(){}});
+const listeners={};
+const context=vm.createContext({addEventListener(type,fn){listeners[type]=fn},document:{body:{style:{setProperty(){}}},createElement:element,addEventListener(){},getElementById:id=>nodes[id]??=element()},setInterval(){}});
 const run=src=>vm.runInContext(src,context);
 run(html.split('<script>')[1].split('</script>')[0]);
 for(let i=0;i<7;i++){
@@ -86,3 +87,48 @@ assert.equal(JSON.parse(profile).target,6600);
 assert.equal(run('restoreProfile({slots:Array(9).fill(1),theme:2,target:6600})'),false);
 assert.equal(run('restoreProfile('+profile+')'),true);
 console.log('PASS: carousel, swipe guard, return focus and profile validation');
+nodes.phoneMode.onclick();
+assert.equal(nodes.phone.hidden,false);
+assert.equal(nodes.metric.children.length,32);
+assert.equal(nodes.cells.children.length,9);
+nodes.resetProfile.onclick();
+nodes.presets.children[1].onclick();
+assert.equal(run('target'),7400);
+assert.equal(run('theme'),2);
+nodes.cells.children[0].onclick();
+nodes.metric.onchange({target:{value:'11'}});
+assert.equal(run('slots[0]'),11);
+assert.equal(run('slots[1]'),0);
+assert.equal(run('new Set(slots).size'),9);
+nodes.undo.onclick();
+assert.equal(run('slots[0]'),0);
+nodes.swatches.children[3].onclick();
+assert.equal(run('page'),0);
+assert.equal(run('theme'),3);
+nodes.rpmInput.oninput({target:{value:'6300'}});
+nodes.rpmInput.oninput({target:{value:'6000'}});
+nodes.rpmInput.onchange();
+assert.equal(run('page'),3);
+assert.equal(nodes.rpmDown.disabled,true);
+nodes.undo.onclick();
+assert.equal(run('target'),7400);
+const exported=run('exportData()');
+for(const patch of [{target:6550},{theme:9},{slots:[1,1,1,1,1,1,1,1,1]},{version:99},{format:'other'}]){
+ context.raw=JSON.stringify({...JSON.parse(exported),...patch});
+ assert.equal(run('importData(raw)'),false);
+ assert.equal(run('exportData()'),exported);
+}
+nodes.resetProfile.onclick();
+context.raw=exported;
+assert.equal(run('importData(raw)'),true);
+assert.equal(run('exportData()'),exported);
+listeners.storage({key:run('profileKey'),newValue:JSON.stringify({...JSON.parse(exported),theme:1})});
+assert.equal(run('theme'),1);
+assert.equal(nodes.undo.disabled,true);
+context.localStorage=null;
+nodes.rpmUp.onclick();
+assert.match(nodes.saveState.textContent,/仅本次/);
+assert.equal(run('target'),7500);
+nodes.simMode.onclick();
+assert.equal(run('page'),-1);
+console.log('PASS: phone controls, swap, undo, JSON validation, local sync, storage denied');
